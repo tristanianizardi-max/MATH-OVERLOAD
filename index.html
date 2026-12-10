@@ -1,0 +1,2863 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NEEDY MATH OVERLOAD ♡ — An NSO-Inspired Mathematics Game</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=VT323&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap');
+
+  :root {
+    --pink-bg: #ffd6e7;
+    --pink-light: #fff0f6;
+    --pink-mid: #ffb3d9;
+    --pink-hot: #ff4da6;
+    --purple-light: #e5d9f2;
+    --purple-mid: #b19cd9;
+    --purple-dark: #6b4c9a;
+    --black: #1a1025;
+    --white: #ffffff;
+    --mint: #8ef6d2;
+    --mint-dark: #15996c;
+    --danger: #ff3b6b;
+    --danger-bg: #ffe0e9;
+    --win-gray: #f4eef8;
+    --shadow-hard: 4px 4px 0px #1a1025;
+    --shadow-sm: 2px 2px 0px #1a1025;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    background-color: #1a1025;
+    background-image: 
+      radial-gradient(#ff85c0 1px, transparent 1px),
+      radial-gradient(#b19cd9 1px, #1a1025 1px);
+    background-size: 24px 24px;
+    background-position: 0 0, 12px 12px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: var(--black);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  /* 16:9 Responsive Viewport Frame */
+  #viewport-wrapper {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+  }
+
+  #game-frame {
+    position: relative;
+    width: min(100%, calc((100vh - 16px) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    background: var(--pink-bg);
+    border: 4px solid var(--black);
+    box-shadow: 0 0 0 4px var(--pink-mid), 0 12px 40px rgba(0, 0, 0, 0.75);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 6px;
+  }
+
+  /* Subtle CRT Scanline Overlay */
+  #crt-overlay {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0) 0px,
+      rgba(255, 255, 255, 0) 2px,
+      rgba(26, 16, 37, 0.04) 3px,
+      rgba(26, 16, 37, 0.04) 4px
+    );
+    z-index: 90;
+  }
+
+  /* Transition Wipe */
+  #transition-overlay {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    background: var(--black);
+    z-index: 100;
+    opacity: 0;
+    transition: opacity 0.22s steps(4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--pink-mid);
+    font-family: 'Silkscreen', monospace;
+    font-size: clamp(14px, 2vw, 24px);
+    letter-spacing: 2px;
+  }
+  #transition-overlay.active {
+    opacity: 1;
+  }
+
+  /* Top OS Taskbar ("WINDOSE 20") */
+  #os-topbar {
+    height: 34px;
+    min-height: 34px;
+    background: linear-gradient(90deg, var(--purple-dark), var(--pink-hot));
+    border-bottom: 3px solid var(--black);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10px;
+    color: var(--white);
+    font-family: 'Silkscreen', monospace;
+    font-size: clamp(10px, 1.1vw, 13px);
+    z-index: 20;
+  }
+
+  .topbar-left, .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .os-badge {
+    background: var(--white);
+    color: var(--black);
+    border: 2px solid var(--black);
+    padding: 1px 7px;
+    font-size: 11px;
+    font-weight: 700;
+    box-shadow: 2px 2px 0 var(--black);
+  }
+
+  .os-btn-mini {
+    background: var(--pink-light);
+    color: var(--black);
+    border: 2px solid var(--black);
+    padding: 2px 8px;
+    font-family: 'Silkscreen', monospace;
+    font-size: 11px;
+    cursor: pointer;
+    box-shadow: 2px 2px 0 var(--black);
+    transition: transform 0.08s;
+  }
+  .os-btn-mini:hover {
+    background: var(--mint);
+  }
+  .os-btn-mini:active {
+    transform: translate(2px, 2px);
+    box-shadow: none;
+  }
+
+  /* Main Stage Area */
+  #main-stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    height: calc(100% - 34px);
+    overflow: hidden;
+  }
+
+  /* ROOM SCENE (Canvas + Compact Bottom Dialog + Touch Controls) */
+  #room-scene {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: #f8d7e8;
+  }
+
+  #room-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: pointer;
+  }
+
+  /* Room Floating Controls Hint & Quick Menu */
+  #room-hud-top {
+    position: absolute;
+    top: 10px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  .hud-pill {
+    pointer-events: auto;
+    background: rgba(255, 255, 255, 0.94);
+    border: 2.5px solid var(--black);
+    box-shadow: var(--shadow-sm);
+    padding: 5px 10px;
+    font-family: 'Silkscreen', monospace;
+    font-size: clamp(9px, 1vw, 12px);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hud-action-btn {
+    pointer-events: auto;
+    background: var(--pink-hot);
+    color: var(--white);
+    border: 2.5px solid var(--black);
+    box-shadow: var(--shadow-sm);
+    padding: 6px 12px;
+    font-family: 'Silkscreen', monospace;
+    font-size: clamp(10px, 1.05vw, 12px);
+    cursor: pointer;
+    border-radius: 4px;
+    animation: pulseGlow 1.8s infinite;
+  }
+  .hud-action-btn:hover {
+    background: var(--purple-dark);
+  }
+
+  @keyframes pulseGlow {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+  }
+
+  /* Compact Room Dialog Box (Never covers Ame-chan!) */
+  #room-dialog-bar {
+    position: absolute;
+    bottom: 10px;
+    left: 14px;
+    right: 14px;
+    height: 82px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 3px solid var(--black);
+    box-shadow: var(--shadow-hard);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    padding: 6px 12px;
+    gap: 12px;
+    z-index: 12;
+  }
+
+  .dialog-portrait-box {
+    width: 64px;
+    height: 64px;
+    min-width: 64px;
+    background: var(--pink-bg);
+    border: 2.5px solid var(--black);
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dialog-portrait-box canvas {
+    width: 60px;
+    height: 60px;
+    image-rendering: pixelated;
+  }
+
+  .dialog-text-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .dialog-speaker {
+    font-family: 'Silkscreen', monospace;
+    font-size: 11px;
+    color: var(--pink-hot);
+    margin-bottom: 2px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dialog-content {
+    font-size: clamp(12px, 1.25vw, 14.5px);
+    font-weight: 600;
+    color: var(--black);
+    line-height: 1.32;
+  }
+
+  /* Mobile / On-screen D-pad for Room */
+  #touch-controls {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .dpad-btn {
+    width: 36px;
+    height: 36px;
+    background: var(--purple-light);
+    border: 2.5px solid var(--black);
+    box-shadow: 2px 2px 0 var(--black);
+    font-family: 'Silkscreen', monospace;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .dpad-btn:active {
+    background: var(--pink-mid);
+    transform: translate(2px, 2px);
+    box-shadow: none;
+  }
+
+  /* COMPUTER OS SCREEN (NSO Desktop Interface) */
+  #os-scene {
+    position: absolute;
+    inset: 0;
+    background: 
+      linear-gradient(135deg, #ffd6e7 0%, #e5d9f2 100%);
+    display: none;
+    grid-template-columns: 230px 1fr;
+    gap: 10px;
+    padding: 10px;
+    z-index: 15;
+  }
+  #os-scene.active {
+    display: grid;
+  }
+
+  /* Left Column: Webcam Ame-chan + Main Menu Window */
+  .os-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .win-box {
+    background: var(--white);
+    border: 3px solid var(--black);
+    box-shadow: var(--shadow-hard);
+    border-radius: 5px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .win-titlebar {
+    height: 24px;
+    min-height: 24px;
+    background: var(--pink-mid);
+    border-bottom: 2.5px solid var(--black);
+    padding: 0 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: 'Silkscreen', monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--black);
+  }
+  .win-titlebar.purple {
+    background: var(--purple-mid);
+    color: var(--white);
+  }
+
+  .win-dots {
+    display: flex;
+    gap: 3px;
+  }
+  .win-dot {
+    width: 8px;
+    height: 8px;
+    border: 1.5px solid var(--black);
+    background: var(--white);
+  }
+
+  /* Webcam Monitor */
+  .webcam-body {
+    background: #fff5fa;
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  #webcam-canvas {
+    width: 112px;
+    height: 92px;
+    border: 2px solid var(--black);
+    background: #ffe6f2;
+    image-rendering: pixelated;
+  }
+
+  .webcam-mood-tag {
+    font-family: 'Silkscreen', monospace;
+    font-size: 9.5px;
+    background: var(--black);
+    color: var(--mint);
+    padding: 2px 6px;
+    border-radius: 3px;
+  }
+
+  .webcam-speech {
+    width: 100%;
+    background: var(--pink-light);
+    border: 2px solid var(--black);
+    border-radius: 4px;
+    padding: 5px 7px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.28;
+    min-height: 46px;
+    max-height: 62px;
+    overflow-y: auto;
+    color: var(--black);
+  }
+
+  /* Main Menu Navigation Window */
+  .menu-list {
+    padding: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .menu-item-btn {
+    width: 100%;
+    text-align: left;
+    background: var(--win-gray);
+    border: 2px solid var(--black);
+    box-shadow: 2px 2px 0 var(--black);
+    padding: 5px 7px;
+    cursor: pointer;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.08s;
+  }
+  .menu-item-btn:hover {
+    background: var(--pink-light);
+    transform: translateX(2px);
+  }
+  .menu-item-btn.active {
+    background: var(--pink-hot);
+    color: var(--white);
+  }
+  .menu-item-btn.active .menu-sub {
+    color: #ffe6f2;
+  }
+  .menu-item-btn.locked {
+    background: #dcd6e2;
+    color: #6b6375;
+    opacity: 0.85;
+  }
+  .menu-item-btn.completed {
+    border-color: var(--mint-dark);
+  }
+
+  .menu-title {
+    font-family: 'Silkscreen', monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    display: block;
+  }
+  .menu-sub {
+    font-size: 9.5px;
+    font-weight: 600;
+    color: #5a4b6b;
+    display: block;
+  }
+  .menu-status-icon {
+    font-family: 'Silkscreen', monospace;
+    font-size: 11px;
+  }
+
+  /* Right Column: Active App Content Window */
+  .os-workspace {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  #app-content {
+    flex: 1;
+    padding: 12px 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: var(--white);
+  }
+
+  /* Typography & Math Styling inside App */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2.5px dashed var(--purple-mid);
+    padding-bottom: 6px;
+    margin-bottom: 8px;
+  }
+
+  .app-header h2 {
+    margin: 0;
+    font-family: 'Silkscreen', monospace;
+    font-size: clamp(13px, 1.5vw, 17px);
+    color: var(--purple-dark);
+  }
+
+  .progress-pill {
+    font-family: 'Silkscreen', monospace;
+    font-size: 11px;
+    background: var(--purple-light);
+    border: 2px solid var(--black);
+    padding: 2px 8px;
+    border-radius: 12px;
+  }
+
+  .content-body {
+    flex: 1;
+    font-size: clamp(12.5px, 1.25vw, 14px);
+    line-height: 1.5;
+    color: var(--black);
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .math-box {
+    background: #faf5ff;
+    border: 2.5px solid var(--purple-dark);
+    border-left: 6px solid var(--pink-hot);
+    padding: 8px 12px;
+    margin: 8px 0;
+    border-radius: 4px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-weight: 700;
+    font-size: clamp(13px, 1.35vw, 15.5px);
+    color: var(--black);
+  }
+
+  .math-formula {
+    font-family: 'Cambria Math', 'Times New Roman', serif;
+    font-size: 1.08em;
+    letter-spacing: 0.3px;
+  }
+
+  .frac {
+    display: inline-flex;
+    flex-direction: column;
+    vertical-align: middle;
+    text-align: center;
+    font-size: 0.9em;
+    margin: 0 3px;
+  }
+  .frac > span:first-child {
+    border-bottom: 1.5px solid var(--black);
+    padding: 0 4px;
+  }
+  .frac > span:last-child {
+    padding: 0 4px;
+  }
+
+  .obj-list {
+    list-style: none;
+    padding: 0;
+    margin: 6px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .obj-list li {
+    background: var(--pink-light);
+    border: 2px solid var(--black);
+    padding: 6px 10px;
+    border-radius: 4px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .obj-num {
+    background: var(--pink-hot);
+    color: var(--white);
+    font-family: 'Silkscreen', monospace;
+    font-size: 11px;
+    padding: 2px 6px;
+    border: 1.5px solid var(--black);
+  }
+
+  /* Buttons */
+  .app-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 8px;
+    margin-top: 8px;
+    border-top: 2px solid #eee;
+    gap: 8px;
+  }
+
+  .pixel-btn {
+    background: var(--pink-mid);
+    color: var(--black);
+    border: 2.5px solid var(--black);
+    box-shadow: 3px 3px 0 var(--black);
+    padding: 6px 14px;
+    font-family: 'Silkscreen', monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: transform 0.08s, background 0.1s;
+  }
+  .pixel-btn:hover:not(:disabled) {
+    background: var(--pink-hot);
+    color: var(--white);
+  }
+  .pixel-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--black);
+  }
+  .pixel-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .pixel-btn.primary {
+    background: var(--mint);
+    color: var(--black);
+  }
+  .pixel-btn.primary:hover:not(:disabled) {
+    background: #5cebb8;
+    color: var(--black);
+  }
+  .pixel-btn.danger {
+    background: var(--danger);
+    color: var(--white);
+  }
+
+  /* Quiz Options */
+  .quiz-question-card {
+    background: var(--pink-light);
+    border: 2.5px solid var(--black);
+    padding: 10px 12px;
+    border-radius: 5px;
+    font-weight: 700;
+    margin-bottom: 10px;
+    font-size: clamp(13px, 1.3vw, 15px);
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .option-btn {
+    background: var(--white);
+    border: 2.5px solid var(--black);
+    box-shadow: 2px 2px 0 var(--black);
+    padding: 8px 10px;
+    text-align: left;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.08s;
+  }
+  .option-btn:hover:not(:disabled) {
+    background: var(--purple-light);
+    transform: translateY(-1px);
+  }
+  .option-btn.correct {
+    background: var(--mint) !important;
+    border-color: var(--black);
+  }
+  .option-btn.wrong {
+    background: var(--danger-bg) !important;
+    border-color: var(--danger);
+    color: #9e0028;
+  }
+  .option-letter {
+    font-family: 'Silkscreen', monospace;
+    background: var(--black);
+    color: var(--white);
+    padding: 2px 6px;
+    font-size: 11px;
+    border-radius: 3px;
+  }
+
+  .feedback-box {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border: 2px solid var(--black);
+    border-radius: 4px;
+    font-size: 12.5px;
+    line-height: 1.38;
+  }
+  .feedback-box.ok {
+    background: #e6fff5;
+    border-left: 5px solid var(--mint-dark);
+  }
+  .feedback-box.bad {
+    background: #fff0f4;
+    border-left: 5px solid var(--danger);
+  }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    font-family: 'Silkscreen', monospace;
+    font-size: 12px;
+    padding: 3px 10px;
+    border: 2px solid var(--black);
+    box-shadow: 2px 2px 0 var(--black);
+    border-radius: 4px;
+    font-weight: 700;
+  }
+  .badge.danger {
+    background: var(--danger);
+    color: var(--white);
+  }
+  .badge.success {
+    background: var(--mint);
+    color: var(--black);
+  }
+
+  /* Reflection Form */
+  .reflection-group {
+    margin-bottom: 8px;
+  }
+  .reflection-group label {
+    display: block;
+    font-weight: 700;
+    font-size: 12px;
+    margin-bottom: 3px;
+    color: var(--purple-dark);
+  }
+  .reflection-input {
+    width: 100%;
+    border: 2px solid var(--black);
+    border-radius: 4px;
+    padding: 6px 8px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 12.5px;
+    background: #fffafd;
+    user-select: text;
+  }
+  .reflection-input:focus {
+    outline: none;
+    background: var(--white);
+    border-color: var(--pink-hot);
+  }
+
+  /* Unlock & Stream Ended Popups inside Workspace */
+  .unlock-banner {
+    background: linear-gradient(135deg, #fff0f6, #e5d9f2);
+    border: 3px solid var(--black);
+    box-shadow: var(--shadow-hard);
+    padding: 14px;
+    border-radius: 6px;
+    text-align: center;
+    animation: popBounce 0.4s ease;
+  }
+  @keyframes popBounce {
+    0% { transform: scale(0.85); opacity: 0; }
+    70% { transform: scale(1.03); opacity: 1; }
+    100% { transform: scale(1); }
+  }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #f3e8f8;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--purple-mid);
+    border: 1.5px solid var(--black);
+  }
+</style>
+</head>
+<body>
+
+<div id="viewport-wrapper">
+  <div id="game-frame">
+    <div id="crt-overlay"></div>
+    <div id="transition-overlay">LOADING WINDOSE 20...</div>
+
+    <!-- TOP OS TASKBAR -->
+    <div id="os-topbar">
+      <div class="topbar-left">
+        <span class="os-badge">WINDOSE 20</span>
+        <span>NEEDY MATH OVERLOAD ♡</span>
+      </div>
+      <div class="topbar-right">
+        <span id="status-tracker" style="font-size:10px; opacity:0.95;">MODE: KAMAR AME-CHAN</span>
+        <button id="btn-audio-toggle" class="os-btn-mini" title="Nyala/Matikan Musik & SFX">🔊 AUDIO: ON</button>
+      </div>
+    </div>
+
+    <!-- MAIN STAGE -->
+    <div id="main-stage">
+      
+      <!-- SCENE 1: 2D PIXEL ART BEDROOM EXPLORATION -->
+      <div id="room-scene">
+        <canvas id="room-canvas" width="640" height="326"></canvas>
+
+        <div id="room-hud-top">
+          <div class="hud-pill">
+            <span>🎮 GERAK: [A]/[D] atau [◀]/[▶] • INTERAKSI: [E] / KLIK OBJEK</span>
+          </div>
+          <button id="btn-open-pc-quick" class="hud-action-btn">💻 BUKA KOMPUTER (MENU)</button>
+        </div>
+
+        <!-- Compact Bottom Dialog Bar -->
+        <div id="room-dialog-bar">
+          <div class="dialog-portrait-box">
+            <canvas id="room-portrait-canvas" width="48" height="48"></canvas>
+          </div>
+          <div class="dialog-text-area">
+            <div class="dialog-speaker">
+              <span>♡ AME-CHAN</span>
+              <span id="room-mood-badge" style="font-size:9px; background:#ffd6e7; color:#1a1025; padding:1px 5px; border:1px solid #1a1025;">CHILL</span>
+            </div>
+            <div id="room-dialog-text" class="dialog-content">
+              "Selamat datang di kamarku~ Jalan ke meja komputer di kiri pakai A/D atau klik langsung buat mulai belajar!"
+            </div>
+          </div>
+          <div id="touch-controls">
+            <button id="btn-left" class="dpad-btn" aria-label="Kiri">◀</button>
+            <button id="btn-interact" class="dpad-btn" style="background:#ffb3d9;" aria-label="Interaksi">E</button>
+            <button id="btn-right" class="dpad-btn" aria-label="Kanan">▶</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCENE 2: COMPUTER OS (MAIN MENU & LEARNING MODULES) -->
+      <div id="os-scene">
+        <!-- Left Sidebar: Webcam + Main Menu -->
+        <div class="os-sidebar">
+          <!-- Webcam Window -->
+          <div class="win-box">
+            <div class="win-titlebar">
+              <span>WEBCAM.EXE — AME</span>
+              <div class="win-dots"><span class="win-dot"></span><span class="win-dot"></span></div>
+            </div>
+            <div class="webcam-body">
+              <canvas id="webcam-canvas" width="84" height="68"></canvas>
+              <span id="webcam-mood-label" class="webcam-mood-tag">MOOD: EXCITED ♡</span>
+              <div id="webcam-dialogue" class="webcam-speech">
+                "Okay, hari ini kita belajar matematika. Jangan kabur dulu, ya!"
+              </div>
+            </div>
+          </div>
+
+          <!-- Main Menu Window -->
+          <div class="win-box" style="flex:1;">
+            <div class="win-titlebar purple">
+              <span>MAIN MENU</span>
+              <button id="btn-back-room" class="os-btn-mini" style="padding:0 5px; font-size:9px;">🚪 KAMAR</button>
+            </div>
+            <div id="main-menu-list" class="menu-list">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Workspace Window -->
+        <div class="os-workspace win-box">
+          <div class="win-titlebar">
+            <span id="workspace-title">STREAM_MANAGER.EXE</span>
+            <div class="win-dots"><span class="win-dot"></span><span class="win-dot"></span></div>
+          </div>
+          <div id="app-content">
+            <!-- Dynamic Content Injected Here -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+/**
+ * ============================================================================
+ * NEEDY MATH OVERLOAD ♡ — COMPLETE GAME ENGINE
+ * Materi: Fungsi Komposisi & Invers Fungsi
+ * ============================================================================
+ */
+
+// ----------------------------------------------------------------------------
+// 1. PROCEDURAL CHIPTUNE & SFX AUDIO ENGINE (Web Audio API, Copyright-Free)
+// ----------------------------------------------------------------------------
+class ChiptuneEngine {
+  constructor() {
+    this.ctx = null;
+    this.muted = false;
+    this.isPlaying = false;
+    this.currentTrack = 'room'; // 'room', 'study', 'practice', 'exam', 'ending'
+    this.examIntensity = 1; // 1 (Q1-3), 2 (Q4-6), 3 (Q7-9), 4 (Q10)
+    this.step = 0;
+    this.timer = null;
+  }
+
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+    if (!this.isPlaying) {
+      this.isPlaying = true;
+      this.scheduleNext();
+    }
+  }
+
+  toggleMute() {
+    this.init();
+    this.muted = !this.muted;
+    return this.muted;
+  }
+
+  setTrack(track, intensity = 1) {
+    this.currentTrack = track;
+    this.examIntensity = intensity;
+  }
+
+  playTone(freq, duration, type = 'square', gainVal = 0.04, slideTo = null) {
+    if (this.muted || !this.ctx || freq <= 0) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      if (slideTo) {
+        osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+      }
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    } catch (e) {}
+  }
+
+  // Distinct Sound Effects
+  sfxClick() {
+    this.init();
+    this.playTone(780, 0.06, 'square', 0.045, 980);
+  }
+  sfxPage() {
+    this.init();
+    this.playTone(520, 0.07, 'triangle', 0.05, 660);
+  }
+  sfxInteract() {
+    this.init();
+    this.playTone(440, 0.07, 'square', 0.04);
+    setTimeout(() => this.playTone(660, 0.09, 'square', 0.04), 65);
+  }
+  sfxCorrect() {
+    this.init();
+    this.playTone(587.33, 0.09, 'square', 0.05); // D5
+    setTimeout(() => this.playTone(783.99, 0.09, 'square', 0.05), 85); // G5
+    setTimeout(() => this.playTone(1046.5, 0.18, 'square', 0.055), 170); // C6
+  }
+  sfxWrong() {
+    this.init();
+    this.playTone(240, 0.14, 'sawtooth', 0.055, 190);
+    setTimeout(() => this.playTone(175, 0.22, 'sawtooth', 0.055, 130), 130);
+  }
+  sfxSulk() {
+    this.init();
+    // Cute/annoyed "Hmph!" descending triangle slide
+    this.playTone(420, 0.12, 'triangle', 0.07, 230);
+    setTimeout(() => this.playTone(310, 0.18, 'sawtooth', 0.045, 180), 120);
+  }
+  sfxUnlock() {
+    this.init();
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((n, idx) => {
+      setTimeout(() => this.playTone(n, 0.12, 'square', 0.05), idx * 75);
+    });
+  }
+
+  scheduleNext() {
+    if (!this.isPlaying) return;
+
+    let bpm = 104;
+    let melody = [];
+    let bass = [];
+    let wave = 'triangle';
+    let vol = 0.022;
+
+    if (this.currentTrack === 'room' || this.currentTrack === 'ending') {
+      bpm = 96;
+      wave = 'triangle';
+      vol = 0.022;
+      // Pastel dreamy music box melody (C major 7 / F major 7)
+      melody = [523.25, 0, 659.25, 783.99, 987.77, 0, 783.99, 659.25, 587.33, 0, 698.46, 880, 783.99, 0, 659.25, 587.33];
+      bass   = [130.81, 0, 196.00, 0, 174.61, 0, 220.00, 0, 146.83, 0, 220.00, 0, 196.00, 0, 246.94, 0];
+    } else if (this.currentTrack === 'study') {
+      bpm = 100;
+      wave = 'sine';
+      vol = 0.018; // Soft so reading is comfortable
+      melody = [659.25, 587.33, 523.25, 587.33, 659.25, 0, 783.99, 0, 698.46, 659.25, 587.33, 523.25, 493.88, 0, 523.25, 0];
+      bass   = [130.81, 0, 0, 196.00, 174.61, 0, 0, 220.00, 146.83, 0, 0, 174.61, 196.00, 0, 130.81, 0];
+    } else if (this.currentTrack === 'practice') {
+      bpm = 122;
+      wave = 'square';
+      vol = 0.02;
+      melody = [523.25, 659.25, 783.99, 659.25, 880, 783.99, 659.25, 523.25, 587.33, 698.46, 880, 698.46, 783.99, 987.77, 1046.5, 0];
+      bass   = [130.81, 130.81, 196.00, 196.00, 174.61, 174.61, 220.00, 220.00, 146.83, 146.83, 220.00, 220.00, 196.00, 196.00, 130.81, 0];
+    } else if (this.currentTrack === 'exam') {
+      if (this.examIntensity === 1) {
+        // Q1-3: Light & cute
+        bpm = 116;
+        wave = 'triangle';
+        vol = 0.024;
+        melody = [523.25, 659.25, 783.99, 1046.5, 987.77, 783.99, 659.25, 587.33];
+        bass   = [130.81, 0, 196.00, 0, 174.61, 0, 196.00, 0];
+      } else if (this.examIntensity === 2) {
+        // Q4-6: Moderately intense
+        bpm = 134;
+        wave = 'square';
+        vol = 0.024;
+        melody = [440, 523.25, 659.25, 523.25, 493.88, 587.33, 783.99, 587.33];
+        bass   = [110, 110, 164.81, 164.81, 123.47, 123.47, 196.00, 196.00];
+      } else if (this.examIntensity === 3) {
+        // Q7-9: Tense & fast minor arpeggio
+        bpm = 152;
+        wave = 'sawtooth';
+        vol = 0.023;
+        melody = [440, 523.25, 659.25, 880, 830.61, 659.25, 523.25, 493.88];
+        bass   = [110, 220, 110, 220, 103.83, 207.65, 110, 220];
+      } else {
+        // Q10: Maximum Overdose Tension!
+        bpm = 170;
+        wave = 'sawtooth';
+        vol = 0.026;
+        melody = [440, 880, 523.25, 1046.5, 493.88, 987.77, 659.25, 1318.5];
+        bass   = [110, 110, 130.81, 130.81, 123.47, 123.47, 164.81, 164.81];
+      }
+    }
+
+    const idx = this.step % melody.length;
+    const stepMs = (60 / bpm / 2) * 1000;
+
+    if (!this.muted && this.ctx && this.ctx.state === 'running') {
+      if (melody[idx] > 0) {
+        this.playTone(melody[idx], (stepMs / 1000) * 0.85, wave, vol);
+      }
+      if (bass[idx] > 0) {
+        this.playTone(bass[idx], (stepMs / 1000) * 0.9, 'triangle', vol * 1.15);
+      }
+    }
+
+    this.step++;
+    this.timer = setTimeout(() => this.scheduleNext(), stepMs);
+  }
+}
+
+const audio = new ChiptuneEngine();
+
+// ----------------------------------------------------------------------------
+// 2. GAME STATE & STRICT PROGRESSION LOCK SYSTEM
+// ----------------------------------------------------------------------------
+const gameState = {
+  scene: 'room', // 'room' | 'os'
+  activeSection: 'NEW_GAME', // 'NEW_GAME' | 'STREAMING' | 'INTERNET_ANGEL' | 'DAILY_LIFE' | 'OVERDOSE' | 'ENDING'
+  mood: 'happy', // 'happy' | 'confused' | 'annoyed' | 'surprised' | 'panicked' | 'proud' | 'sulking' | 'relieved'
+
+  // Strict Progression Flags
+  newGameCompleted: false,
+  streamingPage: 0, // 0..4
+  streamingMaxReached: 0, // 0..4
+  streamingCompleted: false,
+
+  internetAngelPage: 0, // 0..4
+  internetAngelMaxReached: 0, // 0..4
+  internetAngelCompleted: false,
+  dailyLifeUnlockedAnimShown: false,
+
+  dailyLifePassed: false,
+  overdoseCompleted: false,
+  endingCompleted: false,
+
+  // Locked Click Warning Rotation
+  lockedWarningIndex: 0,
+
+  // Daily Life (Practice) Attempt State
+  practice: {
+    questions: [],
+    currentIndex: 0,
+    selectedOption: null,
+    answered: false,
+    score: 0,
+    finished: false
+  },
+
+  // Overdose (Final Exam) State
+  exam: {
+    questions: [],
+    currentIndex: 0,
+    selectedOption: null,
+    answered: false,
+    score: 0,
+    finished: false
+  },
+
+  // Reflection answers
+  reflection: {
+    q1: '',
+    q2: '',
+    q3: '',
+    q4: '',
+    submitted: false
+  }
+};
+
+// ----------------------------------------------------------------------------
+// 3. PIXEL ART RENDERING ENGINE (Ame-chan Bedroom + Consistent Character)
+// ----------------------------------------------------------------------------
+const roomCanvas = document.getElementById('room-canvas');
+const roomCtx = roomCanvas.getContext('2d');
+const roomPortraitCanvas = document.getElementById('room-portrait-canvas');
+const roomPortraitCtx = roomPortraitCanvas.getContext('2d');
+const webcamCanvas = document.getElementById('webcam-canvas');
+const webcamCtx = webcamCanvas.getContext('2d');
+
+// Character state in room
+const ame = {
+  x: 310,
+  y: 204,
+  dir: -1, // -1 left, 1 right
+  moving: false,
+  walkTimer: 0,
+  idleTimer: 0
+};
+
+const keys = { left: false, right: false };
+
+// Interactive Room Zones
+const roomObjects = [
+  {
+    id: 'computer',
+    name: 'KOMPUTER STREAMING',
+    x: 118,
+    w: 110,
+    prompt: '▼ [E] BUKA KOMPUTER',
+    action: () => openComputerOS()
+  },
+  {
+    id: 'bookshelf',
+    name: 'RAK BUKU CATATAN',
+    x: 412,
+    w: 75,
+    prompt: '▼ [E] CEK CATATAN',
+    action: () => {
+      audio.sfxInteract();
+      setMood('confused');
+      setRoomDialog('Catatan matematika lama... "Ingat: (f ∘ g)(x) itu kerjain g(x) dulu dari dalam ke luar, jangan kebalik!"');
+    }
+  },
+  {
+    id: 'bed',
+    name: 'KASUR & BONEKA',
+    x: 525,
+    w: 95,
+    prompt: '▼ [E] REBAHAN BENTAR',
+    action: () => {
+      audio.sfxInteract();
+      if (gameState.overdoseCompleted) {
+        setMood('relieved');
+        setRoomDialog('"Huaaa... kasur empuk~ Setelah ujian OVERDOSE tadi, rasanya pengen tidur 12 jam penuh wkwk."');
+      } else {
+        setMood('annoyed');
+        setRoomDialog('"Eh, jangan tidur dulu! Stream belajarnya belum kelar, ayo balik ke meja komputer!"');
+      }
+    }
+  }
+];
+
+function drawPixelRect(ctx, x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+
+// Consistent Ame-chan Full-Body Pixel Sprite in Bedroom
+function drawAmeSprite(ctx, x, y, dir, frame, mood) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  if (dir === -1) {
+    ctx.scale(-1, 1);
+  }
+
+  const bob = ame.moving ? Math.abs(Math.sin(frame * 0.28)) * 3 : Math.sin(ame.idleTimer * 0.06) * 1.2;
+  const legSwing = ame.moving ? Math.sin(frame * 0.28) * 4 : 0;
+  const hairSwing = ame.moving ? Math.cos(frame * 0.28) * 3 : Math.sin(ame.idleTimer * 0.05) * 1.2;
+
+  // Floor shadow
+  drawPixelRect(ctx, -14, 48, 28, 5, 'rgba(26,16,37,0.22)');
+
+  const by = -bob;
+
+  // Back Twin-tails (Dark purple-black #1e162b with pink highlights)
+  drawPixelRect(ctx, -17 - hairSwing * 0.5, by + 6, 7, 26, '#1e162b');
+  drawPixelRect(ctx, -15 - hairSwing * 0.5, by + 10, 2, 18, '#ff7eb9'); // subtle sheen
+  drawPixelRect(ctx, 10 + hairSwing * 0.5, by + 6, 7, 26, '#1e162b');
+  drawPixelRect(ctx, 12 + hairSwing * 0.5, by + 10, 2, 18, '#ff7eb9');
+
+  // Red/Pink Hair Clips
+  drawPixelRect(ctx, -13, by + 4, 4, 3, '#ff3b6b');
+  drawPixelRect(ctx, 9, by + 4, 4, 3, '#ff3b6b');
+
+  // Legs & White Knee Socks + Black Mary Jane Shoes
+  // Left leg
+  drawPixelRect(ctx, -7 + legSwing * 0.5, by + 34, 5, 14, '#ffffff');
+  drawPixelRect(ctx, -7 + legSwing * 0.5, by + 34, 5, 2, '#ff85c0'); // sock trim
+  drawPixelRect(ctx, -8 + legSwing * 0.5, by + 46, 7, 4, '#1a1025'); // shoe
+  // Right leg
+  drawPixelRect(ctx, 2 - legSwing * 0.5, by + 34, 5, 14, '#ffffff');
+  drawPixelRect(ctx, 2 - legSwing * 0.5, by + 34, 5, 2, '#ff85c0');
+  drawPixelRect(ctx, 1 - legSwing * 0.5, by + 46, 7, 4, '#1a1025');
+
+  // Pleated Dark Skirt
+  drawPixelRect(ctx, -11, by + 27, 22, 8, '#231934');
+  drawPixelRect(ctx, -11, by + 33, 22, 2, '#ff85c0');
+
+  // Sailor Top (Dark navy-black with white/pink collar & pink ribbon)
+  drawPixelRect(ctx, -10, by + 15, 20, 13, '#1e162b');
+  // Sailor Collar
+  drawPixelRect(ctx, -8, by + 15, 16, 4, '#ffffff');
+  drawPixelRect(ctx, -6, by + 15, 12, 2, '#ffb3d9');
+  // Chest Ribbon
+  drawPixelRect(ctx, -3, by + 19, 6, 4, '#ff4da6');
+  drawPixelRect(ctx, -2, by + 23, 2, 4, '#ff4da6');
+  drawPixelRect(ctx, 1, by + 23, 2, 4, '#ff4da6');
+
+  // Arms (crossed if sulking!)
+  if (mood === 'sulking') {
+    drawPixelRect(ctx, -11, by + 19, 22, 5, '#1e162b');
+    drawPixelRect(ctx, -7, by + 20, 14, 3, '#ffe4d6');
+  } else {
+    drawPixelRect(ctx, -13, by + 16, 4, 11, '#1e162b');
+    drawPixelRect(ctx, -13, by + 25, 4, 3, '#ffe4d6');
+    drawPixelRect(ctx, 9, by + 16, 4, 11, '#1e162b');
+    drawPixelRect(ctx, 9, by + 25, 4, 3, '#ffe4d6');
+  }
+
+  // Head (Anime chibi pixel proportions)
+  drawPixelRect(ctx, -11, by - 3, 22, 18, '#ffe4d6');
+  // Hair Bangs
+  drawPixelRect(ctx, -12, by - 6, 24, 7, '#1e162b');
+  drawPixelRect(ctx, -12, by + 1, 4, 9, '#1e162b');
+  drawPixelRect(ctx, 8, by + 1, 4, 9, '#1e162b');
+  drawPixelRect(ctx, -5, by + 1, 3, 4, '#1e162b');
+  drawPixelRect(ctx, 2, by + 1, 3, 4, '#1e162b');
+
+  // Face / Eyes / Mouth based on mood
+  const blink = Math.floor(ame.idleTimer) % 140 === 0;
+  if (blink) {
+    drawPixelRect(ctx, -7, by + 7, 4, 1, '#1a1025');
+    drawPixelRect(ctx, 3, by + 7, 4, 1, '#1a1025');
+  } else {
+    // Eyes (Pink/violet anime eyes)
+    drawPixelRect(ctx, -7, by + 5, 4, 5, '#1a1025');
+    drawPixelRect(ctx, 3, by + 5, 4, 5, '#1a1025');
+    drawPixelRect(ctx, -6, by + 6, 2, 2, '#ff7eb9');
+    drawPixelRect(ctx, 4, by + 6, 2, 2, '#ff7eb9');
+  }
+
+  // Blush
+  drawPixelRect(ctx, -9, by + 10, 3, 2, '#ff9ebb');
+  drawPixelRect(ctx, 6, by + 10, 3, 2, '#ff9ebb');
+
+  // Mouth
+  if (mood === 'sulking' || mood === 'annoyed') {
+    // Pouty / frown
+    drawPixelRect(ctx, -2, by + 12, 4, 2, '#d6456b');
+    // Anger vein icon above head!
+    if (mood === 'sulking') {
+      drawPixelRect(ctx, 11, by - 10, 5, 2, '#ff3b6b');
+      drawPixelRect(ctx, 13, by - 12, 2, 6, '#ff3b6b');
+    }
+  } else if (mood === 'surprised' || mood === 'panicked') {
+    drawPixelRect(ctx, -2, by + 11, 4, 3, '#ff4da6');
+  } else {
+    // Cute cat/happy smile
+    drawPixelRect(ctx, -2, by + 11, 4, 2, '#ff4da6');
+  }
+
+  ctx.restore();
+}
+
+// Draw Consistent Bedroom Background (Pastel Pink & Purple NSO Aesthetic)
+function drawBedroom() {
+  const ctx = roomCtx;
+  ctx.clearRect(0, 0, 640, 326);
+
+  // Back Wall (Soft pastel pink with subtle vertical wallpaper stripes)
+  drawPixelRect(ctx, 0, 0, 640, 226, '#ffe3f0');
+  for (let x = 0; x < 640; x += 24) {
+    drawPixelRect(ctx, x, 0, 12, 226, '#ffd6e9');
+  }
+  // Wall Trim / Molding
+  drawPixelRect(ctx, 0, 218, 640, 8, '#ffffff');
+  drawPixelRect(ctx, 0, 224, 640, 3, '#1a1025');
+
+  // Wooden Pastel Floor
+  drawPixelRect(ctx, 0, 227, 640, 99, '#e7c6e0');
+  for (let y = 238; y < 326; y += 16) {
+    drawPixelRect(ctx, 0, y, 640, 2, '#d4add0');
+  }
+
+  // Cute Heart Rug in Center
+  drawPixelRect(ctx, 210, 244, 220, 44, '#ffffff');
+  drawPixelRect(ctx, 214, 247, 212, 38, '#ffb3d9');
+  drawPixelRect(ctx, 220, 251, 200, 30, '#ffd6e7');
+
+  // Window (Center-left wall)
+  drawPixelRect(ctx, 270, 36, 110, 96, '#1a1025');
+  drawPixelRect(ctx, 274, 40, 102, 88, '#c9e8ff'); // Twilight pastel sky
+  drawPixelRect(ctx, 274, 88, 102, 40, '#ffd1ec'); // Pink horizon clouds
+  // Cute pixel clouds & stars in window
+  drawPixelRect(ctx, 290, 56, 22, 7, '#ffffff');
+  drawPixelRect(ctx, 336, 68, 26, 8, '#ffffff');
+  drawPixelRect(ctx, 323, 40, 4, 88, '#ffffff'); // Window frame
+  drawPixelRect(ctx, 274, 82, 102, 4, '#ffffff');
+  // Curtains
+  drawPixelRect(ctx, 262, 32, 16, 108, '#b19cd9');
+  drawPixelRect(ctx, 372, 32, 16, 108, '#b19cd9');
+
+  // Wall Posters (NSO vibe)
+  drawPixelRect(ctx, 52, 48, 44, 58, '#1a1025');
+  drawPixelRect(ctx, 55, 51, 38, 52, '#ff85c0');
+  drawPixelRect(ctx, 63, 62, 22, 22, '#ffffff'); // Angel halo poster
+
+  drawPixelRect(ctx, 415, 46, 52, 38, '#1a1025');
+  drawPixelRect(ctx, 418, 49, 46, 32, '#b19cd9');
+  drawPixelRect(ctx, 424, 55, 34, 20, '#ffffff');
+
+  // --- INTERACTIVE OBJECT 1: COMPUTER DESK (x: 118..228) ---
+  // Desk Body
+  drawPixelRect(ctx, 106, 168, 134, 10, '#ffffff');
+  drawPixelRect(ctx, 106, 168, 134, 3, '#1a1025');
+  drawPixelRect(ctx, 114, 178, 12, 48, '#b19cd9');
+  drawPixelRect(ctx, 214, 178, 12, 48, '#b19cd9');
+  // Gaming Chair behind desk
+  drawPixelRect(ctx, 152, 144, 36, 46, '#ff85c0');
+  drawPixelRect(ctx, 156, 148, 28, 36, '#ffffff');
+  // Dual Monitors!
+  // Main Monitor
+  drawPixelRect(ctx, 134, 116, 64, 44, '#1a1025');
+  drawPixelRect(ctx, 138, 120, 56, 34, '#ff4da6'); // Glowing pink screen
+  drawPixelRect(ctx, 142, 124, 48, 26, '#fff0f6');
+  // Screen animated equalizer bars
+  const barH = 6 + Math.abs(Math.sin(ame.idleTimer * 0.1)) * 10;
+  drawPixelRect(ctx, 148, 146 - barH, 6, barH, '#ff4da6');
+  drawPixelRect(ctx, 158, 134, 6, 12, '#6b4c9a');
+  drawPixelRect(ctx, 168, 138, 6, 8, '#15996c');
+  drawPixelRect(ctx, 160, 160, 12, 8, '#1a1025'); // Stand
+  // Ring Light
+  drawPixelRect(ctx, 204, 122, 18, 18, '#ffffff');
+  drawPixelRect(ctx, 208, 126, 10, 10, '#ff85c0');
+  drawPixelRect(ctx, 211, 140, 4, 28, '#1a1025');
+
+  // --- INTERACTIVE OBJECT 2: BOOKSHELF (x: 412..487) ---
+  drawPixelRect(ctx, 412, 114, 74, 112, '#1a1025');
+  drawPixelRect(ctx, 415, 117, 68, 106, '#f4e6ff');
+  // Shelves
+  drawPixelRect(ctx, 415, 150, 68, 5, '#b19cd9');
+  drawPixelRect(ctx, 415, 186, 68, 5, '#b19cd9');
+  // Colorful Math Books & Plush
+  drawPixelRect(ctx, 420, 126, 9, 24, '#ff4da6');
+  drawPixelRect(ctx, 431, 129, 8, 21, '#6b4c9a');
+  drawPixelRect(ctx, 441, 124, 10, 26, '#8ef6d2');
+  drawPixelRect(ctx, 456, 130, 18, 20, '#ffb3d9'); // Cute cat plush
+  drawPixelRect(ctx, 422, 160, 11, 26, '#ffb3d9');
+  drawPixelRect(ctx, 435, 162, 11, 24, '#ff85c0');
+  drawPixelRect(ctx, 448, 164, 11, 22, '#b19cd9');
+
+  // --- INTERACTIVE OBJECT 3: BED & PLUSHIES (x: 505..628) ---
+  drawPixelRect(ctx, 504, 156, 126, 70, '#1a1025');
+  drawPixelRect(ctx, 508, 160, 118, 62, '#ffffff');
+  // Pink Comforter Blanket
+  drawPixelRect(ctx, 508, 178, 118, 40, '#ffb3d9');
+  drawPixelRect(ctx, 508, 178, 118, 6, '#ff85c0');
+  // Pillows
+  drawPixelRect(ctx, 578, 154, 42, 22, '#ffffff');
+  drawPixelRect(ctx, 582, 158, 34, 14, '#e5d9f2');
+  // P-chan / Angel Plushie on bed
+  drawPixelRect(ctx, 540, 156, 22, 22, '#ffffff');
+  drawPixelRect(ctx, 544, 162, 4, 4, '#ff4da6');
+  drawPixelRect(ctx, 554, 162, 4, 4, '#ff4da6');
+
+  // Draw Ame-chan!
+  drawAmeSprite(ctx, ame.x, ame.y, ame.dir, ame.walkTimer, gameState.mood);
+
+  // Check proximity to interactive objects & draw floating pixel prompt
+  const nearObj = getNearbyObject();
+  if (nearObj) {
+    const px = nearObj.x + nearObj.w / 2;
+    const py = 96 + Math.sin(ame.idleTimer * 0.12) * 3;
+    ctx.font = 'bold 10px Silkscreen, monospace';
+    const textW = ctx.measureText(nearObj.prompt).width + 14;
+    drawPixelRect(ctx, px - textW / 2, py - 12, textW, 18, '#1a1025');
+    drawPixelRect(ctx, px - textW / 2 + 2, py - 10, textW - 4, 14, '#8ef6d2');
+    ctx.fillStyle = '#1a1025';
+    ctx.textAlign = 'center';
+    ctx.fillText(nearObj.prompt, px, py);
+  }
+}
+
+// High-Detail Close-Up Pixel Portrait for Webcam & Room Dialog Box
+function drawAmePortrait(ctx, width, height, mood, tick) {
+  ctx.clearRect(0, 0, width, height);
+  const cx = Math.floor(width / 2);
+  const cy = Math.floor(height / 2) + 4;
+  const bounce = mood === 'happy' || mood === 'proud' ? Math.sin(tick * 0.18) * 1.5 :
+                 mood === 'panicked' ? Math.sin(tick * 0.7) * 1.8 : 0;
+
+  // Background sparkles / mood aura
+  if (mood === 'happy' || mood === 'proud' || mood === 'surprised') {
+    ctx.fillStyle = '#ff85c0';
+    ctx.fillRect(8, 8 + Math.sin(tick * 0.1) * 2, 3, 3);
+    ctx.fillRect(width - 12, 12 - Math.sin(tick * 0.1) * 2, 3, 3);
+  } else if (mood === 'sulking' || mood === 'annoyed') {
+    ctx.fillStyle = '#ffd1e3';
+    ctx.fillRect(0, 0, width, height);
+  }
+
+  const y = cy + bounce;
+
+  // Twin-tails
+  drawPixelRect(ctx, cx - 22, y - 10, 9, 34, '#1e162b');
+  drawPixelRect(ctx, cx + 13, y - 10, 9, 34, '#1e162b');
+  drawPixelRect(ctx, cx - 19, y - 4, 2, 22, '#ff7eb9');
+  drawPixelRect(ctx, cx + 17, y - 4, 2, 22, '#ff7eb9');
+
+  // Hair Clips
+  drawPixelRect(ctx, cx - 18, y - 13, 6, 4, '#ff3b6b');
+  drawPixelRect(ctx, cx + 12, y - 13, 6, 4, '#ff3b6b');
+
+  // Sailor Uniform Shoulders
+  drawPixelRect(ctx, cx - 16, y + 14, 32, 16, '#1e162b');
+  drawPixelRect(ctx, cx - 12, y + 14, 24, 5, '#ffffff');
+  drawPixelRect(ctx, cx - 4, y + 18, 8, 5, '#ff4da6');
+
+  // Face Base
+  drawPixelRect(ctx, cx - 14, y - 12, 28, 26, '#ffe4d6');
+
+  // Hair Top & Bangs
+  drawPixelRect(ctx, cx - 16, y - 18, 32, 10, '#1e162b');
+  drawPixelRect(ctx, cx - 16, y - 8, 5, 16, '#1e162b');
+  drawPixelRect(ctx, cx + 11, y - 8, 5, 16, '#1e162b');
+  drawPixelRect(ctx, cx - 7, y - 8, 4, 6, '#1e162b');
+  drawPixelRect(ctx, cx + 3, y - 8, 4, 6, '#1e162b');
+
+  // Sulking puffs cheeks slightly wider!
+  if (mood === 'sulking') {
+    drawPixelRect(ctx, cx - 15, y + 3, 30, 9, '#ffe4d6');
+  }
+
+  // Eyebrows & Eyes by Mood
+  if (mood === 'annoyed' || mood === 'sulking') {
+    // Furrowed brows
+    drawPixelRect(ctx, cx - 10, y - 3, 6, 2, '#1a1025');
+    drawPixelRect(ctx, cx - 6, y - 2, 3, 2, '#1a1025');
+    drawPixelRect(ctx, cx + 4, y - 3, 6, 2, '#1a1025');
+    drawPixelRect(ctx, cx + 3, y - 2, 3, 2, '#1a1025');
+
+    // Half-lidded / looking away eyes
+    const lookOffset = mood === 'sulking' ? -2 : 0;
+    drawPixelRect(ctx, cx - 10, y + 1, 6, 5, '#1a1025');
+    drawPixelRect(ctx, cx + 4, y + 1, 6, 5, '#1a1025');
+    drawPixelRect(ctx, cx - 9 + lookOffset, y + 2, 3, 3, '#ff4da6');
+    drawPixelRect(ctx, cx + 5 + lookOffset, y + 2, 3, 3, '#ff4da6');
+
+    // Red anger vein mark
+    drawPixelRect(ctx, cx + 15, y - 16, 7, 2, '#ff3b6b');
+    drawPixelRect(ctx, cx + 18, y - 19, 2, 8, '#ff3b6b');
+  } else if (mood === 'confused') {
+    // One brow up, one down
+    drawPixelRect(ctx, cx - 10, y - 4, 6, 2, '#1a1025');
+    drawPixelRect(ctx, cx + 4, y - 2, 6, 2, '#1a1025');
+    drawPixelRect(ctx, cx - 10, y, 6, 6, '#1a1025');
+    drawPixelRect(ctx, cx + 4, y, 6, 6, '#1a1025');
+    drawPixelRect(ctx, cx - 8, y + 1, 3, 3, '#b19cd9');
+    drawPixelRect(ctx, cx + 6, y + 1, 3, 3, '#b19cd9');
+    // Question mark
+    ctx.fillStyle = '#6b4c9a';
+    ctx.font = 'bold 12px Silkscreen, monospace';
+    ctx.fillText('?', cx + 17, y - 8);
+  } else if (mood === 'surprised' || mood === 'panicked') {
+    // Wide shocked eyes
+    drawPixelRect(ctx, cx - 11, y - 1, 7, 8, '#ffffff');
+    drawPixelRect(ctx, cx + 4, y - 1, 7, 8, '#ffffff');
+    drawPixelRect(ctx, cx - 9, y + 1, 3, 4, '#1a1025');
+    drawPixelRect(ctx, cx + 6, y + 1, 3, 4, '#1a1025');
+    if (mood === 'panicked') {
+      // Sweat drop
+      drawPixelRect(ctx, cx - 18, y - 2, 3, 6, '#66d9ff');
+    } else {
+      ctx.fillStyle = '#ff4da6';
+      ctx.font = 'bold 12px Silkscreen, monospace';
+      ctx.fillText('!', cx + 18, y - 8);
+    }
+  } else if (mood === 'relieved') {
+    // Happy closed-eye arcs ^ ^
+    drawPixelRect(ctx, cx - 10, y + 2, 6, 2, '#1a1025');
+    drawPixelRect(ctx, cx - 9, y + 1, 4, 1, '#1a1025');
+    drawPixelRect(ctx, cx + 4, y + 2, 6, 2, '#1a1025');
+    drawPixelRect(ctx, cx + 5, y + 1, 4, 1, '#1a1025');
+  } else {
+    // Happy / Proud sparkling anime eyes
+    drawPixelRect(ctx, cx - 10, y, 6, 7, '#1a1025');
+    drawPixelRect(ctx, cx + 4, y, 6, 7, '#1a1025');
+    drawPixelRect(ctx, cx - 9, y + 1, 2, 2, '#ffffff');
+    drawPixelRect(ctx, cx + 5, y + 1, 2, 2, '#ffffff');
+    drawPixelRect(ctx, cx - 8, y + 4, 3, 2, '#ff7eb9');
+    drawPixelRect(ctx, cx + 6, y + 4, 3, 2, '#ff7eb9');
+  }
+
+  // Blush
+  drawPixelRect(ctx, cx - 12, y + 7, 4, 2, '#ff85c0');
+  drawPixelRect(ctx, cx + 8, y + 7, 4, 2, '#ff85c0');
+
+  // Mouth
+  if (mood === 'sulking') {
+    // Pouty wavy/puffed mouth
+    drawPixelRect(ctx, cx - 3, y + 9, 6, 2, '#d6456b');
+    drawPixelRect(ctx, cx - 2, y + 8, 4, 1, '#ffb3d9');
+  } else if (mood === 'annoyed') {
+    drawPixelRect(ctx, cx - 3, y + 10, 6, 2, '#d6456b');
+  } else if (mood === 'surprised' || mood === 'panicked') {
+    drawPixelRect(ctx, cx - 3, y + 8, 6, 4, '#ff4da6');
+  } else if (mood === 'confused') {
+    drawPixelRect(ctx, cx - 2, y + 9, 5, 2, '#d6456b');
+  } else {
+    // Cute open smile
+    drawPixelRect(ctx, cx - 3, y + 8, 6, 3, '#ff4da6');
+    drawPixelRect(ctx, cx - 2, y + 9, 4, 2, '#ff9ebb');
+  }
+}
+
+function getNearbyObject() {
+  for (const obj of roomObjects) {
+    if (ame.x >= obj.x - 18 && ame.x <= obj.x + obj.w + 18) {
+      return obj;
+    }
+  }
+  return null;
+}
+
+// ----------------------------------------------------------------------------
+// 4. EDUCATIONAL CONTENT DATA (100% INDONESIAN, VERIFIED MATH)
+// ----------------------------------------------------------------------------
+const streamingPages = [
+  {
+    title: 'Halaman 1: Pengertian Fungsi Komposisi',
+    mood: 'happy',
+    dialogue: '"Bayangin kayak filter kamera pas lagi live stream! Foto mentah masuk filter A, terus hasilnya masuk filter B~"',
+    html: `
+      <p><strong>Fungsi komposisi</strong> adalah penggabungan operasi dua buah fungsi atau lebih secara berurutan sehingga menghasilkan sebuah <strong>fungsi baru</strong>.</p>
+      <div class="math-box">
+        Konsep Dasar:<br/>
+        Input <strong>x</strong> &rarr; diproses oleh fungsi pertama &rarr; menghasilkan output sementara &rarr; langsung diproses oleh fungsi kedua &rarr; menghasilkan <strong>output akhir</strong>.
+      </div>
+      <p>Dalam kehidupan sehari-hari, proses ini mirip seperti produksi barang di pabrik: bahan mentah diolah mesin pertama menjadi barang setengah jadi, lalu diproses mesin kedua menjadi barang siap pakai.</p>
+    `
+  },
+  {
+    title: 'Halaman 2: Notasi Fungsi Komposisi',
+    mood: 'confused',
+    dialogue: '"Hati-hati sama tanda bundaran kecil (∘) ya! Itu dibaca bundaran atau komposisi, BUKAN perkalian biasa!"',
+    html: `
+      <p>Operasi fungsi komposisi dilambangkan dengan tanda bundaran <strong>( &circ; )</strong> yang dibaca <em>"komposisi"</em> atau <em>"bundaran"</em>.</p>
+      <div class="math-box" style="text-align:center; font-size:17px;">
+        (f &circ; g)(x) = f(g(x))
+      </div>
+      <p><strong>Aturan Urutan Pengerjaan (Sangat Penting!):</strong></p>
+      <ul style="margin:6px 0; padding-left:20px;">
+        <li>Fungsi yang berada di sebelah kanan, yaitu <strong>g(x)</strong>, dikerjakan <strong>terlebih dahulu</strong>.</li>
+        <li>Hasil dari <strong>g(x)</strong> kemudian disubstitusikan (dimasukkan) ke dalam variabel <em>x</em> pada fungsi <strong>f(x)</strong>.</li>
+        <li>Sebaliknya, <strong>(g &circ; f)(x) = g(f(x))</strong> berarti <em>f(x)</em> dikerjakan dulu, lalu hasilnya dimasukkan ke <em>g(x)</em>.</li>
+      </ul>
+    `
+  },
+  {
+    title: 'Halaman 3: Cara Menghitung Fungsi Komposisi',
+    mood: 'happy',
+    dialogue: '"Step-nya gampang kok! Tinggal masukin rumus yang belakang ke huruf x punya fungsi yang depan. Pelan-pelan aja~"',
+    html: `
+      <p>Untuk menentukan rumus fungsi komposisi <strong>(f &circ; g)(x)</strong>, ikuti 3 langkah runtut berikut:</p>
+      <div class="math-box">
+        <strong>Langkah 1:</strong> Tuliskan definisi komposisi: <em>(f &circ; g)(x) = f(g(x))</em>.<br/>
+        <strong>Langkah 2:</strong> Ganti bagian <em>g(x)</em> dengan rumus fungsinya.<br/>
+        <strong>Langkah 3:</strong> Substitusikan seluruh rumus <em>g(x)</em> tersebut menggantikan setiap variabel <strong>x</strong> yang ada pada fungsi <em>f(x)</em>, lalu sederhanakan bentuk aljabarnya!
+      </div>
+      <p><em>Tips Ame-chan:</em> Selalu gunakan tanda kurung saat mensubstitusikan <strong>g(x)</strong> agar tidak salah menghitung tanda positif/negatif atau perkalian!</p>
+    `
+  },
+  {
+    title: 'Halaman 4: Contoh Soal Fungsi Komposisi',
+    mood: 'proud',
+    dialogue: '"Nih contoh soal klasik yang sering banget keluar! Perhatiin cara ngebuka tanda kurungnya ya~"',
+    html: `
+      <p><strong>Soal:</strong> Diketahui fungsi <strong>f(x) = 2x + 3</strong> dan <strong>g(x) = x<sup>2</sup> &minus; 1</strong>. Tentukan rumus <strong>(f &circ; g)(x)</strong>!</p>
+      <div class="math-box">
+        <strong>Pembahasan:</strong><br/>
+        (f &circ; g)(x) = f(g(x))<br/>
+        = f(x<sup>2</sup> &minus; 1)<br/>
+        = 2(x<sup>2</sup> &minus; 1) + 3<br/>
+        = 2x<sup>2</sup> &minus; 2 + 3<br/>
+        <strong>= 2x<sup>2</sup> + 1</strong>
+      </div>
+      <p>Jadi, hasil dari <strong>(f &circ; g)(x)</strong> adalah <strong>2x<sup>2</sup> + 1</strong>.</p>
+    `
+  },
+  {
+    title: 'Halaman 5: Ringkasan Fungsi Komposisi',
+    mood: 'happy',
+    dialogue: '"Mantap! Bagian STREAMING beres! Klik tombol di bawah buat lanjut ke INTERNET ANGEL (Invers Fungsi)!"',
+    html: `
+      <p><strong>Poin-Poin Penting Fungsi Komposisi:</strong></p>
+      <ul style="margin:6px 0; padding-left:20px; line-height:1.6;">
+        <li><strong>(f &circ; g)(x) = f(g(x))</strong> &rarr; kerjakan <em>g(x)</em> dulu, baru masukkan ke <em>f(x)</em>.</li>
+        <li><strong>(g &circ; f)(x) = g(f(x))</strong> &rarr; kerjakan <em>f(x)</em> dulu, baru masukkan ke <em>g(x)</em>.</li>
+        <li>Fungsi komposisi bersifat <strong>tidak komutatif</strong>: secara umum <em>(f &circ; g)(x) &ne; (g &circ; f)(x)</em>.</li>
+        <li>Jika diminta nilai angka, misalnya <em>(f &circ; g)(2)</em>, kamu boleh menghitung <em>g(2)</em> terlebih dahulu lalu hasilnya dimasukkan ke <em>f</em>.</li>
+      </ul>
+    `
+  }
+];
+
+const internetAngelPages = [
+  {
+    title: 'Halaman 1: Pengertian Invers Fungsi',
+    mood: 'happy',
+    dialogue: '"Sekarang kita masuk mode INTERNET ANGEL! Invers fungsi itu intinya tombol UNDO (Ctrl+Z) di matematika!"',
+    html: `
+      <p><strong>Invers fungsi</strong> (fungsi kebalikan) adalah suatu fungsi yang <strong>membalikkan proses</strong> dari fungsi asalnya.</p>
+      <div class="math-box">
+        Analogi Sederhana:<br/>
+        Jika fungsi <strong>f</strong> mengubah input <strong>x</strong> menjadi output <strong>y</strong> &rarr; <em>f(x) = y</em>,<br/>
+        maka fungsi inversnya mengembalikan <strong>y</strong> menjadi <strong>x</strong> semula &rarr; <em>f<sup>&minus;1</sup>(y) = x</em>.
+      </div>
+      <p>Catatan: Suatu fungsi memiliki invers berupa fungsi apabila fungsi tersebut berkorespondensi satu-satu (bijektif).</p>
+    `
+  },
+  {
+    title: 'Halaman 2: Notasi Invers Fungsi',
+    mood: 'annoyed',
+    dialogue: '"AWAS JEBAKAN! Pangkat -1 di f⁻¹(x) itu BUKAN 1 dibagi f(x) ya! Jangan sampai ketuker plis 😭"',
+    html: `
+      <p>Invers dari fungsi <strong>f(x)</strong> dilambangkan dengan notasi:</p>
+      <div class="math-box" style="text-align:center; font-size:18px;">
+        f<sup>&minus;1</sup>(x)
+      </div>
+      <p><strong>Peringatan Penting:</strong></p>
+      <ul style="margin:6px 0; padding-left:20px; line-height:1.6;">
+        <li>Simbol <strong>f<sup>&minus;1</sup>(x)</strong> dibaca <em>"invers dari fungsi f"</em>.</li>
+        <li>Tanda <strong>&minus;1</strong> pada posisi tersebut adalah simbol invers, <strong>BUKAN</strong> pangkat negatif aljabar!</li>
+        <li>Jadi, <strong>f<sup>&minus;1</sup>(x) &ne; <span class="frac"><span>1</span><span>f(x)</span></span></strong>.</li>
+      </ul>
+    `
+  },
+  {
+    title: 'Halaman 3: Langkah Menentukan Invers Fungsi',
+    mood: 'happy',
+    dialogue: '"Cuma 4 langkah aja kok! Misalkan y, tukar x sama y, cari y baru, terus ganti jadi f⁻¹(x). Ez pz!"',
+    html: `
+      <p>Untuk menentukan rumus invers fungsi <strong>f<sup>&minus;1</sup>(x)</strong> dari persamaan <em>f(x)</em>, ikuti 4 langkah berikut:</p>
+      <div class="math-box" style="line-height:1.65;">
+        <strong>1.</strong> Misalkan <strong>f(x) = y</strong>.<br/>
+        <strong>2.</strong> <strong>Tukar posisi</strong> variabel <strong>x</strong> dan <strong>y</strong> dalam persamaan.<br/>
+        <strong>3.</strong> Selesaikan persamaan aljabar tersebut hingga mendapatkan bentuk <strong>y = ...</strong> (nyatakan <em>y</em> dalam <em>x</em>).<br/>
+        <strong>4.</strong> Ganti <strong>y</strong> dengan notasi <strong>f<sup>&minus;1</sup>(x)</strong>.
+      </div>
+    `
+  },
+  {
+    title: 'Halaman 4: Contoh Soal Invers Fungsi',
+    mood: 'proud',
+    dialogue: '"Coba lihat contoh ini: tandanya minus pindah ruas jadi plus, kali 3 pindah ruas jadi bagi 3!"',
+    html: `
+      <p><strong>Soal:</strong> Diketahui <strong>f(x) = 3x &minus; 6</strong>. Tentukan invers fungsi tersebut!</p>
+      <div class="math-box" style="line-height:1.6;">
+        <strong>Pembahasan:</strong><br/>
+        Misalkan f(x) = y &rarr; <strong>y = 3x &minus; 6</strong><br/>
+        Tukar posisi x dan y &rarr; <strong>x = 3y &minus; 6</strong><br/>
+        Pindahkan &minus;6 ke ruas kiri &rarr; <strong>x + 6 = 3y</strong><br/>
+        Bagi kedua ruas dengan 3 &rarr; <strong>y = <span class="frac"><span>x + 6</span><span>3</span></span></strong><br/>
+        Jadi, <strong>f<sup>&minus;1</sup>(x) = <span class="frac"><span>x + 6</span><span>3</span></span></strong>
+      </div>
+    `
+  },
+  {
+    title: 'Halaman 5: Ringkasan Invers Fungsi',
+    mood: 'happy',
+    dialogue: '"YATTA!! Semua materi udah kelar kamu baca! Klik tombol selesai buat ngebuka latihan DAILY LIFE!"',
+    html: `
+      <p><strong>Poin-Poin Penting Invers Fungsi:</strong></p>
+      <ul style="margin:6px 0; padding-left:20px; line-height:1.6;">
+        <li>Invers fungsi membalikkan pemetaan dari daerah hasil (kodomain) kembali ke daerah asal (domain).</li>
+        <li>Notasi <strong>f<sup>&minus;1</sup>(x)</strong> berarti invers fungsi <em>f</em>, bukan <em>1 / f(x)</em>.</li>
+        <li>Langkah inti mencari invers: ubah <em>f(x)</em> menjadi <em>y</em>, tukar <em>x</em> dan <em>y</em>, lalu selesaikan untuk <em>y</em>.</li>
+        <li>Rumus cepat fungsi pecahan linear: jika <em>f(x) = (ax + b)/(cx + d)</em>, maka <em>f<sup>&minus;1</sup>(x) = (&minus;dx + b)/(cx &minus; a)</em>.</li>
+      </ul>
+    `
+  }
+];
+
+// DAILY LIFE QUESTION BANK (3 Composition + 2 Inverse, tiered difficulty)
+const practiceQuestionBank = [
+  // Tier 1: Composition Easy
+  {
+    topic: 'Fungsi Komposisi',
+    tier: 1,
+    q: 'Diketahui f(x) = x + 4 dan g(x) = 3x. Hasil dari (f ∘ g)(x) adalah ...',
+    options: ['3x + 4', '3x + 12', '4x + 3', '3x² + 4'],
+    correctText: '3x + 4',
+    explanation: '(f ∘ g)(x) = f(g(x)) = f(3x) = (3x) + 4 = 3x + 4.'
+  },
+  // Tier 2: Composition Medium
+  {
+    topic: 'Fungsi Komposisi',
+    tier: 2,
+    q: 'Diketahui f(x) = 2x − 1 dan g(x) = x² + 3. Rumus dari (f ∘ g)(x) adalah ...',
+    options: ['2x² + 5', '2x² + 2', '4x² − 4x + 4', '2x² − 5'],
+    correctText: '2x² + 5',
+    explanation: '(f ∘ g)(x) = f(x² + 3) = 2(x² + 3) − 1 = 2x² + 6 − 1 = 2x² + 5.'
+  },
+  // Tier 3: Composition Evaluation (Harder)
+  {
+    topic: 'Fungsi Komposisi',
+    tier: 3,
+    q: 'Jika f(x) = x² − 2x dan g(x) = 2x − 1, maka nilai dari (f ∘ g)(3) adalah ...',
+    options: ['15', '24', '5', '9'],
+    correctText: '15',
+    explanation: 'Hitung g(3) = 2(3) − 1 = 5. Lalu masukkan ke f(5) = 5² − 2(5) = 25 − 10 = 15.'
+  },
+  // Tier 4: Inverse Linear
+  {
+    topic: 'Invers Fungsi',
+    tier: 4,
+    q: 'Diketahui fungsi f(x) = 4x + 8. Invers dari fungsi tersebut, yaitu f⁻¹(x), adalah ...',
+    options: ['(x − 8) / 4', '(x + 8) / 4', '4x − 8', '(x − 4) / 8'],
+    correctText: '(x − 8) / 4',
+    explanation: 'y = 4x + 8 → tukar x dan y: x = 4y + 8 → x − 8 = 4y → y = (x − 8)/4.'
+  },
+  // Tier 5: Inverse Linear with Coefficient / Fraction
+  {
+    topic: 'Invers Fungsi',
+    tier: 5,
+    q: 'Diketahui f(x) = (2x − 5) / 3. Rumus invers fungsi f⁻¹(x) adalah ...',
+    options: ['(3x + 5) / 2', '(3x − 5) / 2', '(2x + 5) / 3', '(3x + 2) / 5'],
+    correctText: '(3x + 5) / 2',
+    explanation: 'y = (2x − 5)/3 → tukar x dan y: x = (2y − 5)/3 → 3x = 2y − 5 → 3x + 5 = 2y → y = (3x + 5)/2.'
+  }
+];
+
+// OVERDOSE FINAL EXAM BANK (10 Unique Questions: 5 Composition + 5 Inverse, strictly increasing difficulty)
+const overdoseQuestionBank = [
+  // Q1 (Easy - Composition)
+  {
+    q: '[Soal 1/10] Diketahui f(x) = 3x + 2 dan g(x) = x − 5. Tentukan (f ∘ g)(x)!',
+    options: ['3x − 13', '3x − 3', '3x − 15', 'x − 3'],
+    correctText: '3x − 13',
+    explanation: '(f ∘ g)(x) = f(x − 5) = 3(x − 5) + 2 = 3x − 15 + 2 = 3x − 13.'
+  },
+  // Q2 (Easy - Inverse)
+  {
+    q: '[Soal 2/10] Diketahui fungsi f(x) = x − 9. Invers fungsi f⁻¹(x) adalah ...',
+    options: ['x + 9', '9 − x', '1 / (x − 9)', '−x − 9'],
+    correctText: 'x + 9',
+    explanation: 'y = x − 9 → tukar: x = y − 9 → y = x + 9.'
+  },
+  // Q3 (Easy-Med - Composition reverse order)
+  {
+    q: '[Soal 3/10] Diketahui f(x) = 2x + 1 dan g(x) = x² + 2. Tentukan (g ∘ f)(x)!',
+    options: ['4x² + 4x + 3', '2x² + 5', '4x² + 3', '2x² + 4x + 3'],
+    correctText: '4x² + 4x + 3',
+    explanation: '(g ∘ f)(x) = g(2x + 1) = (2x + 1)² + 2 = (4x² + 4x + 1) + 2 = 4x² + 4x + 3.'
+  },
+  // Q4 (Medium - Inverse)
+  {
+    q: '[Soal 4/10] Diketahui f(x) = 5x − 10. Nilai dari f⁻¹(15) adalah ...',
+    options: ['5', '65', '1', '3'],
+    correctText: '5',
+    explanation: 'f⁻¹(x) = (x + 10)/5, sehingga f⁻¹(15) = (15 + 10)/5 = 25/5 = 5.'
+  },
+  // Q5 (Medium - Composition numeric)
+  {
+    q: '[Soal 5/10] Diketahui f(x) = 3x − 4 dan g(x) = x² + 1. Nilai dari (f ∘ g)(−2) adalah ...',
+    options: ['11', '101', '−19', '5'],
+    correctText: '11',
+    explanation: 'g(−2) = (−2)² + 1 = 4 + 1 = 5. Kemudian f(5) = 3(5) − 4 = 15 − 4 = 11.'
+  },
+  // Q6 (Medium-Hard - Inverse)
+  {
+    q: '[Soal 6/10] Diketahui f(x) = 7 − 2x. Invers fungsi f⁻¹(x) adalah ...',
+    options: ['(7 − x) / 2', '(x − 7) / 2', '(x + 7) / 2', '2x − 7'],
+    correctText: '(7 − x) / 2',
+    explanation: 'y = 7 − 2x → tukar: x = 7 − 2y → 2y = 7 − x → y = (7 − x)/2.'
+  },
+  // Q7 (Hard - Finding outer/inner function in composition)
+  {
+    q: '[Soal 7/10] Diketahui g(x) = x + 3 dan (f ∘ g)(x) = 2x + 11. Rumus fungsi f(x) adalah ...',
+    options: ['2x + 5', '2x + 17', '2x + 8', 'x + 8'],
+    correctText: '2x + 5',
+    explanation: 'Misal u = x + 3 → x = u − 3. Maka f(u) = 2(u − 3) + 11 = 2u − 6 + 11 = 2u + 5 → f(x) = 2x + 5.'
+  },
+  // Q8 (Hard - Rational Function Inverse)
+  {
+    q: '[Soal 8/10] Diketahui f(x) = (2x + 1) / (x − 3), dengan x ≠ 3. Rumus f⁻¹(x) adalah ...',
+    options: ['(3x + 1) / (x − 2)', '(3x − 1) / (x + 2)', '(−3x + 1) / (x + 2)', '(2x − 3) / (x + 1)'],
+    correctText: '(3x + 1) / (x − 2)',
+    explanation: 'x = (2y + 1)/(y − 3) → xy − 3x = 2y + 1 → xy − 2y = 3x + 1 → y(x − 2) = 3x + 1 → f⁻¹(x) = (3x + 1)/(x − 2).'
+  },
+  // Q9 (Very Hard - Composite Inverse)
+  {
+    q: '[Soal 9/10] Diketahui f(x) = 2x + 3 dan g(x) = x − 4. Tentukan (f ∘ g)⁻¹(x)!',
+    options: ['(x + 5) / 2', '(x − 5) / 2', '(x + 1) / 2', '(x − 1) / 2'],
+    correctText: '(x + 5) / 2',
+    explanation: '(f ∘ g)(x) = 2(x − 4) + 3 = 2x − 5. Invers dari y = 2x − 5 adalah (f ∘ g)⁻¹(x) = (x + 5)/2.'
+  },
+  // Q10 (Climax - Applied Word Problem)
+  {
+    q: '[Soal 10/10] Suatu pabrik mengolah x ton bahan melalui mesin I: f(x) = 2x − 1, lalu mesin II: g(x) = x + 4. Jika dihasilkan 15 ton produk akhir, banyak bahan awal x adalah ...',
+    options: ['6 ton', '10 ton', '5 ton', '8 ton'],
+    correctText: '6 ton',
+    explanation: '(g ∘ f)(x) = (2x − 1) + 4 = 2x + 3. Diketahui 2x + 3 = 15 → 2x = 12 → x = 6 ton.'
+  }
+];
+
+// ----------------------------------------------------------------------------
+// 5. UTILITY FUNCTIONS (Shuffle, Transition, Mood & Dialogues)
+// ----------------------------------------------------------------------------
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function triggerTransition(label, callback) {
+  const overlay = document.getElementById('transition-overlay');
+  overlay.textContent = label;
+  overlay.classList.add('active');
+  setTimeout(() => {
+    if (callback) callback();
+    setTimeout(() => {
+      overlay.classList.remove('active');
+    }, 140);
+  }, 200);
+}
+
+function setMood(mood) {
+  gameState.mood = mood;
+  const moodMap = {
+    happy: 'HAPPY ♡',
+    confused: 'CONFUSED ?',
+    annoyed: 'ANNOYED !!',
+    surprised: 'SURPRISED !',
+    panicked: 'PANICKED ;;',
+    proud: 'PROUD ★',
+    sulking: 'NGAMBEK HMPH!',
+    relieved: 'RELIEVED ~'
+  };
+  document.getElementById('room-mood-badge').textContent = moodMap[mood] || 'CHILL';
+  document.getElementById('webcam-mood-label').textContent = 'MOOD: ' + (moodMap[mood] || 'CHILL');
+}
+
+function setRoomDialog(text) {
+  document.getElementById('room-dialog-text').textContent = text;
+}
+
+function setWebcamDialogue(text) {
+  document.getElementById('webcam-dialogue').textContent = text;
+}
+
+// ----------------------------------------------------------------------------
+// 6. SCENE SWITCHING (BEDROOM <-> COMPUTER OS)
+// ----------------------------------------------------------------------------
+function openComputerOS() {
+  audio.sfxInteract();
+  triggerTransition('BOOTING WINDOSE 20...', () => {
+    gameState.scene = 'os';
+    document.getElementById('os-scene').classList.add('active');
+    document.getElementById('status-tracker').textContent = 'MODE: WINDOSE 20 OS';
+    updateMusicForSection(gameState.activeSection);
+    renderMainMenu();
+    renderWorkspace();
+  });
+}
+
+function returnToBedroom() {
+  audio.sfxClick();
+  triggerTransition('RETURNING TO ROOM...', () => {
+    gameState.scene = 'room';
+    document.getElementById('os-scene').classList.remove('active');
+    document.getElementById('status-tracker').textContent = 'MODE: KAMAR AME-CHAN';
+    audio.setTrack('room');
+    setMood(gameState.overdoseCompleted ? 'relieved' : 'happy');
+    setRoomDialog(
+      gameState.overdoseCompleted
+        ? '"Haaah... akhirnya kita balik ke kamar juga. Makasih udah nemenin stream matematika hari ini!"'
+        : '"Balik ke kamar dulu ya~ Kalau udah siap lanjut materi atau latihan, klik komputer lagi!"'
+    );
+  });
+}
+
+function updateMusicForSection(sec) {
+  if (sec === 'NEW_GAME') audio.setTrack('room');
+  else if (sec === 'STREAMING' || sec === 'INTERNET_ANGEL') audio.setTrack('study');
+  else if (sec === 'DAILY_LIFE') audio.setTrack('practice');
+  else if (sec === 'OVERDOSE') {
+    const qNum = gameState.exam.currentIndex + 1;
+    const intensity = qNum <= 3 ? 1 : qNum <= 6 ? 2 : qNum <= 9 ? 3 : 4;
+    audio.setTrack('exam', intensity);
+  } else if (sec === 'ENDING') audio.setTrack('ending');
+}
+
+// ----------------------------------------------------------------------------
+// 7. STRICT PROGRESSION CHECKS & MAIN MENU RENDERING
+// ----------------------------------------------------------------------------
+const lockedWarnings = [
+  '"EH?! Kamu mau lompat ke situ? Materinya aja belum selesai!"',
+  '"Plis, baca dulu semuanya. Jangan modal nekat doang 😭"',
+  '"Balik dulu sana! Aku belum selesai ngajarin kamu!"',
+  '"Serius mau ujian tanpa belajar? Yakin banget?"',
+  '"Hadeh, ikutin urutannya dong! Jangan nge-skip tutorial!"'
+];
+
+function isSectionUnlocked(secId) {
+  switch (secId) {
+    case 'NEW_GAME':
+      return true;
+    case 'STREAMING':
+      return gameState.newGameCompleted;
+    case 'INTERNET_ANGEL':
+      return gameState.streamingCompleted;
+    case 'DAILY_LIFE':
+      return gameState.streamingCompleted && gameState.internetAngelCompleted;
+    case 'OVERDOSE':
+      return gameState.dailyLifePassed;
+    case 'ENDING':
+      return gameState.overdoseCompleted;
+    default:
+      return false;
+  }
+}
+
+function selectMenuSection(secId) {
+  if (!isSectionUnlocked(secId)) {
+    audio.sfxWrong();
+    setMood('annoyed');
+    // Special message if they passed materials but failed DAILY_LIFE (< 2 correct)
+    if (secId === 'OVERDOSE' && gameState.streamingCompleted && gameState.internetAngelCompleted && !gameState.dailyLifePassed) {
+      setMood('sulking');
+      audio.sfxSulk();
+      setWebcamDialogue('"Nggak! Lulusin dulu latihan DAILY LIFE minimal 2 jawaban benar. Ulang lagi sana, jangan kabur ke ujian!"');
+    } else {
+      const msg = lockedWarnings[gameState.lockedWarningIndex % lockedWarnings.length];
+      gameState.lockedWarningIndex++;
+      setWebcamDialogue(msg);
+    }
+    return;
+  }
+
+  audio.sfxClick();
+  gameState.activeSection = secId;
+
+  // Initialize quiz data on first entry if empty
+  if (secId === 'DAILY_LIFE' && gameState.practice.questions.length === 0) {
+    initPracticeSession();
+  }
+  if (secId === 'OVERDOSE' && gameState.exam.questions.length === 0) {
+    initExamSession();
+  }
+
+  updateMusicForSection(secId);
+  renderMainMenu();
+  renderWorkspace();
+}
+
+function renderMainMenu() {
+  const menuItems = [
+    { id: 'NEW_GAME', title: 'NEW GAME', sub: 'Tujuan Pembelajaran', done: gameState.newGameCompleted },
+    { id: 'STREAMING', title: 'STREAMING', sub: 'Materi Fungsi Komposisi', done: gameState.streamingCompleted },
+    { id: 'INTERNET_ANGEL', title: 'INTERNET ANGEL', sub: 'Materi Invers Fungsi', done: gameState.internetAngelCompleted },
+    { id: 'DAILY_LIFE', title: 'DAILY LIFE', sub: 'Latihan Soal', done: gameState.dailyLifePassed },
+    { id: 'OVERDOSE', title: 'OVERDOSE', sub: 'Ujian Akhir', done: gameState.overdoseCompleted },
+    { id: 'ENDING', title: 'ENDING', sub: 'Refleksi', done: gameState.endingCompleted }
+  ];
+
+  const container = document.getElementById('main-menu-list');
+  container.innerHTML = '';
+
+  menuItems.forEach((item) => {
+    const unlocked = isSectionUnlocked(item.id);
+    const active = gameState.activeSection === item.id;
+    const btn = document.createElement('button');
+    btn.className = `menu-item-btn ${active ? 'active' : ''} ${!unlocked ? 'locked' : ''} ${item.done ? 'completed' : ''}`;
+    btn.innerHTML = `
+      <div>
+        <span class="menu-title">${item.title}</span>
+        <span class="menu-sub">${item.sub}</span>
+      </div>
+      <span class="menu-status-icon">${!unlocked ? '🔒' : item.done ? '✔' : '▶'}</span>
+    `;
+    btn.onclick = () => selectMenuSection(item.id);
+    container.appendChild(btn);
+  });
+}
+
+// ----------------------------------------------------------------------------
+// 8. PRACTICE & EXAM SESSION INITIALIZERS (Shuffled Options & Retry Support)
+// ----------------------------------------------------------------------------
+function prepareQuestions(bank, shuffleWithinTiers = false) {
+  let list = [...bank];
+  if (shuffleWithinTiers) {
+    // Keep 3 composition (tiers 1-3) and 2 inverse (tiers 4-5), slightly shuffled order
+    const comp = shuffleArray(list.slice(0, 3));
+    const inv = shuffleArray(list.slice(3, 5));
+    list = [...comp, ...inv];
+  }
+  return list.map((item) => {
+    const shuffledOpts = shuffleArray(item.options);
+    return {
+      ...item,
+      shuffledOptions: shuffledOpts,
+      correctIndex: shuffledOpts.indexOf(item.correctText)
+    };
+  });
+}
+
+function initPracticeSession(isRetry = false) {
+  gameState.practice = {
+    questions: prepareQuestions(practiceQuestionBank, isRetry),
+    currentIndex: 0,
+    selectedOption: null,
+    answered: false,
+    score: 0,
+    finished: false
+  };
+}
+
+function initExamSession() {
+  gameState.exam = {
+    questions: prepareQuestions(overdoseQuestionBank, false), // Strictly increasing difficulty Q1..Q10
+    currentIndex: 0,
+    selectedOption: null,
+    answered: false,
+    score: 0,
+    finished: false
+  };
+}
+
+// ----------------------------------------------------------------------------
+// 9. WORKSPACE RENDERING FOR ALL 6 SECTIONS
+// ----------------------------------------------------------------------------
+function renderWorkspace() {
+  const workspaceTitle = document.getElementById('workspace-title');
+  const container = document.getElementById('app-content');
+  const sec = gameState.activeSection;
+
+  // 1. NEW GAME — LEARNING OBJECTIVES
+  if (sec === 'NEW_GAME') {
+    workspaceTitle.textContent = 'NEW_GAME.EXE — TUJUAN PEMBELAJARAN';
+    setMood('happy');
+    setWebcamDialogue('"Okay, hari ini kita belajar matematika. Jangan kabur dulu, ya! Materinya nggak seseram kelihatannya kok. Kayaknya."');
+
+    container.innerHTML = `
+      <div>
+        <div class="app-header">
+          <h2>♡ NEW GAME — TUJUAN PEMBELAJARAN</h2>
+          <span class="progress-pill">STAGE 1 / 6</span>
+        </div>
+        <div class="content-body">
+          <p style="margin-top:0;">Halo! Sebelum kita mulai live stream belajar hari ini, yuk cek target materi <strong>Fungsi Komposisi &amp; Invers Fungsi</strong> yang bakal kita taklukkan:</p>
+          <ul class="obj-list">
+            <li><span class="obj-num">01</span> Memahami pengertian fungsi komposisi.</li>
+            <li><span class="obj-num">02</span> Menghitung hasil komposisi dua fungsi.</li>
+            <li><span class="obj-num">03</span> Memahami pengertian invers fungsi.</li>
+            <li><span class="obj-num">04</span> Menentukan invers suatu fungsi.</li>
+            <li><span class="obj-num">05</span> Menyelesaikan permasalahan sederhana mengenai fungsi komposisi dan invers fungsi.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="app-footer">
+        <span style="font-size:11.5px; font-weight:700; color:#6b4c9a;">Siap mulai stream materi pertama?</span>
+        <button id="btn-start-stream" class="pixel-btn primary">MULAI STREAMING ▶</button>
+      </div>
+    `;
+
+    document.getElementById('btn-start-stream').onclick = () => {
+      gameState.newGameCompleted = true;
+      selectMenuSection('STREAMING');
+    };
+    return;
+  }
+
+  // 2. STREAMING — MATERI FUNGSI KOMPOSISI (5 Pages)
+  if (sec === 'STREAMING') {
+    const pIdx = gameState.streamingPage;
+    const page = streamingPages[pIdx];
+    workspaceTitle.textContent = `STREAMING.EXE — FUNGSI KOMPOSISI (${pIdx + 1}/5)`;
+    setMood(page.mood);
+    setWebcamDialogue(page.dialogue);
+
+    const isLast = pIdx === streamingPages.length - 1;
+
+    container.innerHTML = `
+      <div>
+        <div class="app-header">
+          <h2>📡 ${page.title}</h2>
+          <span class="progress-pill">${pIdx + 1} / ${streamingPages.length}</span>
+        </div>
+        <div class="content-body">
+          ${page.html}
+        </div>
+      </div>
+      <div class="app-footer">
+        <button id="btn-prev-stream" class="pixel-btn" ${pIdx === 0 ? 'disabled' : ''}>◀ BACK</button>
+        <span style="font-size:11px; font-family:'Silkscreen',monospace; color:#6b4c9a;">MATERI 1: FUNGSI KOMPOSISI</span>
+        <button id="btn-next-stream" class="pixel-btn primary">
+          ${isLast ? 'SELESAI & KE INTERNET ANGEL ▶' : 'NEXT ▶'}
+        </button>
+      </div>
+    `;
+
+    document.getElementById('btn-prev-stream').onclick = () => {
+      if (gameState.streamingPage > 0) {
+        audio.sfxPage();
+        gameState.streamingPage--;
+        renderWorkspace();
+      }
+    };
+
+    document.getElementById('btn-next-stream').onclick = () => {
+      audio.sfxPage();
+      if (!isLast) {
+        gameState.streamingPage++;
+        gameState.streamingMaxReached = Math.max(gameState.streamingMaxReached, gameState.streamingPage);
+        renderWorkspace();
+      } else {
+        gameState.streamingCompleted = true;
+        audio.sfxUnlock();
+        selectMenuSection('INTERNET_ANGEL');
+      }
+    };
+    return;
+  }
+
+  // 3. INTERNET ANGEL — MATERI INVERS FUNGSI (5 Pages)
+  if (sec === 'INTERNET_ANGEL') {
+    const pIdx = gameState.internetAngelPage;
+    const page = internetAngelPages[pIdx];
+    workspaceTitle.textContent = `INTERNET_ANGEL.EXE — INVERS FUNGSI (${pIdx + 1}/5)`;
+    setMood(page.mood);
+    setWebcamDialogue(page.dialogue);
+
+    const isLast = pIdx === internetAngelPages.length - 1;
+
+    // Show celebratory unlock view if just completed all materials!
+    if (gameState.dailyLifeUnlockedAnimShown && isLast && gameState.internetAngelCompleted) {
+      setMood('proud');
+      setWebcamDialogue('"Okeee, akhirnya selesai juga! Kayaknya kamu udah siap buat latihan. Mau coba sekarang?"');
+      container.innerHTML = `
+        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%;">
+          <div class="unlock-banner">
+            <div style="font-family:'Silkscreen',monospace; font-size:13px; color:#ff4da6; margin-bottom:6px;">
+              ✨ SYSTEM UNLOCKED ✨
+            </div>
+            <h2 style="font-family:'Silkscreen',monospace; margin:4px 0 10px; font-size:18px; color:#1a1025;">
+              DAILY LIFE (LATIHAN SOAL) TERBUKA!
+            </h2>
+            <p style="font-size:13.5px; font-weight:600; margin:0 0 14px;">
+              "Okeee, akhirnya selesai juga! Kayaknya kamu udah siap buat latihan. Mau coba sekarang?"
+            </p>
+            <div style="display:flex; gap:10px; justify-content:center;">
+              <button id="btn-review-ia" class="pixel-btn">◀ BACA ULANG MATERI</button>
+              <button id="btn-go-dailylife" class="pixel-btn primary">GAS KE DAILY LIFE ▶</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('btn-review-ia').onclick = () => {
+        audio.sfxClick();
+        gameState.dailyLifeUnlockedAnimShown = false;
+        renderWorkspace();
+      };
+      document.getElementById('btn-go-dailylife').onclick = () => {
+        selectMenuSection('DAILY_LIFE');
+      };
+      return;
+    }
+
+    container.innerHTML = `
+      <div>
+        <div class="app-header">
+          <h2>👼 ${page.title}</h2>
+          <span class="progress-pill">${pIdx + 1} / ${internetAngelPages.length}</span>
+        </div>
+        <div class="content-body">
+          ${page.html}
+        </div>
+      </div>
+      <div class="app-footer">
+        <button id="btn-prev-ia" class="pixel-btn" ${pIdx === 0 ? 'disabled' : ''}>◀ BACK</button>
+        <span style="font-size:11px; font-family:'Silkscreen',monospace; color:#6b4c9a;">MATERI 2: INVERS FUNGSI</span>
+        <button id="btn-next-ia" class="pixel-btn primary">
+          ${isLast ? 'SELESAI SEMUA MATERI ★' : 'NEXT ▶'}
+        </button>
+      </div>
+    `;
+
+    document.getElementById('btn-prev-ia').onclick = () => {
+      if (gameState.internetAngelPage > 0) {
+        audio.sfxPage();
+        gameState.internetAngelPage--;
+        renderWorkspace();
+      }
+    };
+
+    document.getElementById('btn-next-ia').onclick = () => {
+      audio.sfxPage();
+      if (!isLast) {
+        gameState.internetAngelPage++;
+        gameState.internetAngelMaxReached = Math.max(gameState.internetAngelMaxReached, gameState.internetAngelPage);
+        renderWorkspace();
+      } else {
+        gameState.internetAngelCompleted = true;
+        gameState.dailyLifeUnlockedAnimShown = true;
+        audio.sfxUnlock();
+        renderMainMenu();
+        renderWorkspace();
+      }
+    };
+    return;
+  }
+
+  // 4. DAILY LIFE — PRACTICE SESSION + RETRY SYSTEM ♡
+  if (sec === 'DAILY_LIFE') {
+    workspaceTitle.textContent = 'DAILY_LIFE.EXE — LATIHAN SOAL';
+    const pr = gameState.practice;
+
+    // Practice Results Screen
+    if (pr.finished) {
+      const correct = pr.score;
+      const wrong = 5 - correct;
+      const nilai = correct * 20;
+      const passed = correct >= 2;
+
+      if (passed) {
+        gameState.dailyLifePassed = true;
+        renderMainMenu();
+        setMood('proud');
+        setWebcamDialogue('"OHO?! Ternyata bisa juga! Oke deh, kali ini aku kasih lewat. Kayaknya kamu udah lumayan siap. Good luck!"');
+
+        container.innerHTML = `
+          <div>
+            <div class="app-header">
+              <h2>🌸 HASIL LATIHAN DAILY LIFE</h2>
+              <span class="badge success">PASSED!</span>
+            </div>
+            <div class="content-body" style="text-align:center; padding-top:8px;">
+              <div class="math-box" style="display:inline-block; min-width:75%; text-align:left;">
+                <div style="font-size:15px; margin-bottom:6px; color:#15996c;">✔ Syarat Kelulusan Terpenuhi (Minimal 2 Benar)</div>
+                <div>• Jawaban Benar : <strong>${correct} dari 5</strong></div>
+                <div>• Jawaban Salah : <strong>${wrong} dari 5</strong></div>
+                <div>• Nilai Latihan : <strong>${nilai} / 100</strong></div>
+              </div>
+              <p style="font-weight:700; color:#6b4c9a; margin-top:10px;">
+                "OHO?! Ternyata bisa juga! Oke deh, kali ini aku kasih lewat. Kayaknya kamu udah lumayan siap. Good luck!"
+              </p>
+            </div>
+          </div>
+          <div class="app-footer">
+            <button id="btn-retry-pass" class="pixel-btn">↻ LATIHAN LAGI</button>
+            <button id="btn-continue-overdose" class="pixel-btn primary">CONTINUE KE OVERDOSE ▶</button>
+          </div>
+        `;
+
+        document.getElementById('btn-retry-pass').onclick = () => {
+          audio.sfxClick();
+          initPracticeSession(true);
+          renderWorkspace();
+        };
+        document.getElementById('btn-continue-overdose').onclick = () => {
+          selectMenuSection('OVERDOSE');
+        };
+      } else {
+        // FAILED (< 2 correct): Ame-chan NGAMBEK / SULKING!
+        setMood('sulking');
+        setWebcamDialogue('"HAH?! Cuma segini?! Nggak. Aku nggak mau kamu lanjut dulu. Kan tadi udah aku ajarin... kamu nggak merhatiin, ya?! Hmph! Ulang lagi sana. Aku tunggu."');
+
+        container.innerHTML = `
+          <div>
+            <div class="app-header">
+              <h2>💢 HASIL LATIHAN DAILY LIFE</h2>
+              <span class="badge danger">BELUM LULUS</span>
+            </div>
+            <div class="content-body" style="text-align:center; padding-top:6px;">
+              <div class="math-box" style="display:inline-block; min-width:78%; text-align:left; border-left-color:#ff3b6b; background:#fff0f4;">
+                <div style="font-size:14px; margin-bottom:6px; color:#ff3b6b;">✖ Wajib minimal 2 jawaban benar dalam 1 percobaan!</div>
+                <div>• Jawaban Benar : <strong>${correct} dari 5</strong></div>
+                <div>• Jawaban Salah : <strong>${wrong} dari 5</strong></div>
+                <div>• Nilai Latihan : <strong>${nilai} / 100</strong></div>
+              </div>
+              <p style="font-weight:700; color:#d61f52; margin-top:8px;">
+                "Hmph! Jangan buru-buru mau ujian kalau latihan aja belum beres! Ulang lagi dari awal sana!"
+              </p>
+            </div>
+          </div>
+          <div class="app-footer">
+            <button id="btn-back-study" class="pixel-btn">📖 BACA MATERI LAGI</button>
+            <button id="btn-retry-fail" class="pixel-btn danger">↻ RETRY LATIHAN (5 SOAL)</button>
+          </div>
+        `;
+
+        document.getElementById('btn-back-study').onclick = () => {
+          selectMenuSection('STREAMING');
+        };
+        document.getElementById('btn-retry-fail').onclick = () => {
+          audio.sfxClick();
+          initPracticeSession(true);
+          setMood('happy');
+          setWebcamDialogue('"Oke, percobaan baru! Kali ini fokus beneran ya, jangan sampai salah lagi!"');
+          renderWorkspace();
+        };
+      }
+      return;
+    }
+
+    // Active Practice Question (1 at a time)
+    const qObj = pr.questions[pr.currentIndex];
+    const letters = ['A', 'B', 'C', 'D'];
+
+    if (!pr.answered) {
+      setMood(pr.currentIndex >= 3 ? 'confused' : 'happy');
+      setWebcamDialogue(
+        pr.currentIndex === 0
+          ? '"Latihan dimulai! Ingat syaratnya: minimal 2 benar dari 5 soal ya!"'
+          : `"Soal ke-${pr.currentIndex + 1} (${qObj.topic})! Coba hitung pelan-pelan~"`
+      );
+    }
+
+    container.innerHTML = `
+      <div>
+        <div class="app-header">
+          <h2>📝 DAILY LIFE — ${qObj.topic.toUpperCase()}</h2>
+          <span class="progress-pill">SOAL ${pr.currentIndex + 1} / 5</span>
+        </div>
+        <div class="content-body">
+          <div class="quiz-question-card">${qObj.q}</div>
+          <div class="options-grid">
+            ${qObj.shuffledOptions
+              .map((opt, idx) => {
+                let cls = 'option-btn';
+                if (pr.answered) {
+                  if (idx === qObj.correctIndex) cls += ' correct';
+                  else if (idx === pr.selectedOption) cls += ' wrong';
+                }
+                return `
+                  <button class="${cls}" data-idx="${idx}" ${pr.answered ? 'disabled' : ''}>
+                    <span class="option-letter">${letters[idx]}</span>
+                    <span>${opt}</span>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+          ${
+            pr.answered
+              ? `<div class="feedback-box ${pr.selectedOption === qObj.correctIndex ? 'ok' : 'bad'}">
+                  <strong>${pr.selectedOption === qObj.correctIndex ? '✔ BENAR!' : '✖ KURANG TEPAT!'}</strong>
+                  <div><strong>Pembahasan Singkat:</strong> ${qObj.explanation}</div>
+                </div>`
+              : ''
+          }
+        </div>
+      </div>
+      <div class="app-footer">
+        <span style="font-size:11px; font-family:'Silkscreen',monospace;">BENAR SEMENTARA: ${pr.score} / 5</span>
+        <button id="btn-next-practice" class="pixel-btn primary" ${!pr.answered ? 'disabled' : ''}>
+          ${pr.currentIndex === 4 ? 'LIHAT HASIL LATIHAN ▶' : 'SOAL BERIKUTNYA ▶'}
+        </button>
+      </div>
+    `;
+
+    if (!pr.answered) {
+      container.querySelectorAll('.option-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const chosen = parseInt(btn.getAttribute('data-idx'), 10);
+          pr.selectedOption = chosen;
+          pr.answered = true;
+          if (chosen === qObj.correctIndex) {
+            pr.score++;
+            audio.sfxCorrect();
+            setMood('surprised');
+            setWebcamDialogue('"EH?! Bener dong! Kamu ternyata bisa juga!"');
+          } else {
+            audio.sfxWrong();
+            setMood('annoyed');
+            setWebcamDialogue('"Hadeh, belum tepat. Coba perhatikan langkahnya lagi, ya."');
+          }
+          renderWorkspace();
+        };
+      });
+    }
+
+    document.getElementById('btn-next-practice').onclick = () => {
+      audio.sfxClick();
+      if (pr.currentIndex < 4) {
+        pr.currentIndex++;
+        pr.selectedOption = null;
+        pr.answered = false;
+        renderWorkspace();
+      } else {
+        pr.finished = true;
+        if (pr.score < 2) {
+          audio.sfxSulk();
+        } else {
+          audio.sfxUnlock();
+        }
+        renderWorkspace();
+      }
+    };
+    return;
+  }
+
+  // 5. OVERDOSE — FINAL EXAMINATION (10 Questions + Escalating Tension Music)
+  if (sec === 'OVERDOSE') {
+    workspaceTitle.textContent = 'OVERDOSE.EXE — UJIAN AKHIR';
+    const ex = gameState.exam;
+
+    if (ex.finished) {
+      gameState.overdoseCompleted = true;
+      renderMainMenu();
+      setMood('relieved');
+      setWebcamDialogue('"HAAAH... UJIANNYA KELAR JUGA!! Tanganku gemeteran wkwk. Ayo klik tombol di bawah buat lihat hasil & refleksi!"');
+      audio.setTrack('ending');
+
+      container.innerHTML = `
+        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%;">
+          <div class="unlock-banner" style="max-width:520px;">
+            <div style="font-family:'Silkscreen',monospace; font-size:12px; color:#ff4da6;">
+              ★ OVERDOSE CHALLENGE CLEARED ★
+            </div>
+            <h2 style="font-family:'Silkscreen',monospace; margin:6px 0 10px; font-size:18px;">
+              UJIAN AKHIR SELESAI!
+            </h2>
+            <p style="font-size:13.5px; font-weight:600; margin-bottom:14px;">
+              Semua 10 soal ujian Fungsi Komposisi &amp; Invers Fungsi telah dikerjakan. Siap melihat rapor nilai akhir dan mengisi refleksi?
+            </p>
+            <button id="btn-go-ending" class="pixel-btn primary">KE ENDING &amp; REFLEKSI ▶</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('btn-go-ending').onclick = () => {
+        selectMenuSection('ENDING');
+      };
+      return;
+    }
+
+    const qIdx = ex.currentIndex;
+    const qObj = ex.questions[qIdx];
+    const letters = ['A', 'B', 'C', 'D'];
+
+    // Escalate music tension progressively (Q1-3, Q4-6, Q7-9, Q10)
+    const intensity = qIdx < 3 ? 1 : qIdx < 6 ? 2 : qIdx < 9 ? 3 : 4;
+    audio.setTrack('exam', intensity);
+
+    if (!ex.answered) {
+      if (qIdx === 9) {
+        setMood('panicked');
+        setWebcamDialogue('"SOAL TERAKHIR (10/10)!! Jantungku deg-degan parah, fokus maksimal plis!!"');
+      } else if (qIdx >= 6) {
+        setMood('panicked');
+        setWebcamDialogue('"Makin susah nih soalnya! Jangan panik, tarik napas, cek lagi hitungannya!"');
+      } else if (qIdx >= 3) {
+        setMood('confused');
+        setWebcamDialogue('"Udah masuk pertengahan ujian! Teliti tanda plus minusnya ya~"');
+      } else {
+        setMood('happy');
+        setWebcamDialogue('"Ujian OVERDOSE dimulai! Pemanasan dulu di soal-soal awal, gampang kok!"');
+      }
+    }
+
+    container.innerHTML = `
+      <div>
+        <div class="app-header">
+          <h2 style="color:${qIdx >= 6 ? '#ff3b6b' : '#6b4c9a'};">⚡ OVERDOSE — FINAL EXAM</h2>
+          <span class="progress-pill" style="${qIdx >= 6 ? 'background:#ffe0e9; border-color:#ff3b6b;' : ''}">
+            SOAL ${qIdx + 1} / 10
+          </span>
+        </div>
+        <div class="content-body">
+          <div class="quiz-question-card">${qObj.q}</div>
+          <div class="options-grid">
+            ${qObj.shuffledOptions
+              .map((opt, idx) => {
+                let cls = 'option-btn';
+                if (ex.answered) {
+                  if (idx === qObj.correctIndex) cls += ' correct';
+                  else if (idx === ex.selectedOption) cls += ' wrong';
+                }
+                return `
+                  <button class="${cls}" data-idx="${idx}" ${ex.answered ? 'disabled' : ''}>
+                    <span class="option-letter">${letters[idx]}</span>
+                    <span>${opt}</span>
+                  </button>
+                `;
+              })
+              .join('')}
+          </div>
+          ${
+            ex.answered
+              ? `<div class="feedback-box ${ex.selectedOption === qObj.correctIndex ? 'ok' : 'bad'}">
+                  <strong>${ex.selectedOption === qObj.correctIndex ? '✔ JAWABAN BENAR!' : '✖ JAWABAN SALAH!'}</strong>
+                  <div><strong>Pembahasan:</strong> ${qObj.explanation}</div>
+                </div>`
+              : ''
+          }
+        </div>
+      </div>
+      <div class="app-footer">
+        <span style="font-size:11px; font-family:'Silkscreen',monospace;">
+          INTENSITAS: ${'🔥'.repeat(intensity)}
+        </span>
+        <button id="btn-next-exam" class="pixel-btn primary" ${!ex.answered ? 'disabled' : ''}>
+          ${qIdx === 9 ? 'SELESAIKAN UJIAN ★' : 'LANJUT SOAL BERIKUTNYA ▶'}
+        </button>
+      </div>
+    `;
+
+    if (!ex.answered) {
+      const rightReactions = [
+        '"NICE!! Bener lagi! Chat langsung spam emot tepuk tangan!"',
+        '"WOAH?! Kok jago banget sih?! Lanjut terus!"',
+        '"YESSS!! Perhitunganmu akurat banget hari ini!"',
+        '"MANTAP! Satu langkah lebih dekat jadi Math Angel!"'
+      ];
+      const wrongReactions = [
+        '"ADUH!! Hampir aja, coba cek lagi konsepnya!"',
+        '"Ya ampun meleset dikit! Jangan down, fokus soal berikutnya!"',
+        '"Ih sayang banget salah! Perhatiin pembahasan di bawah ya~"',
+        '"Duh, ketipu tanda aljabar ya? Tenang, masih ada soal lain!"'
+      ];
+
+      container.querySelectorAll('.option-btn').forEach((btn) => {
+        btn.onclick = () => {
+          const chosen = parseInt(btn.getAttribute('data-idx'), 10);
+          ex.selectedOption = chosen;
+          ex.answered = true;
+          if (chosen === qObj.correctIndex) {
+            ex.score++;
+            audio.sfxCorrect();
+            setMood(qIdx === 9 ? 'relieved' : 'proud');
+            setWebcamDialogue(rightReactions[qIdx % rightReactions.length]);
+          } else {
+            audio.sfxWrong();
+            setMood(qIdx === 9 ? 'relieved' : 'annoyed');
+            setWebcamDialogue(wrongReactions[qIdx % wrongReactions.length]);
+          }
+          renderWorkspace();
+        };
+      });
+    }
+
+    document.getElementById('btn-next-exam').onclick = () => {
+      audio.sfxClick();
+      if (ex.currentIndex < 9) {
+        ex.currentIndex++;
+        ex.selectedOption = null;
+        ex.answered = false;
+        renderWorkspace();
+      } else {
+        ex.finished = true;
+        audio.sfxUnlock();
+        renderWorkspace();
+      }
+    };
+    return;
+  }
+
+  // 6. ENDING — REFLECTION & STREAM ENDED SCREEN
+  if (sec === 'ENDING') {
+    workspaceTitle.textContent = 'ENDING.EXE — HASIL UJIAN & REFLEKSI';
+    audio.setTrack('ending');
+
+    const correct = gameState.exam.score;
+    const wrong = 10 - correct;
+    const finalScore = correct * 10;
+    const rank =
+      finalScore >= 90 ? 'INTERNET MATH ANGEL (S-RANK)' :
+      finalScore >= 70 ? 'RISING STREAM STAR (A-RANK)' :
+      finalScore >= 50 ? 'DEDICATED LEARNER (B-RANK)' : 'SURVIVOR STREAMER (C-RANK)';
+
+    if (gameState.reflection.submitted) {
+      gameState.endingCompleted = true;
+      renderMainMenu();
+      setMood('relieved');
+      setWebcamDialogue('"HAH?! Udah selesai?! Capek banget, tapi kita berhasil juga. Oke, aku akui kamu lumayan jago hari ini wkwk."');
+
+      container.innerHTML = `
+        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; text-align:center;">
+          <div class="unlock-banner" style="width:92%; max-width:540px; background:linear-gradient(135deg, #ffe3f1, #e5d9f2);">
+            <div style="font-family:'Silkscreen',monospace; font-size:22px; color:#ff4da6; margin-bottom:4px;">
+              STREAM ENDED ♡
+            </div>
+            <div style="font-family:'Silkscreen',monospace; font-size:15px; color:#1a1025; margin-bottom:10px;">
+              MAKASIH UDAH BELAJAR HARI INI!
+            </div>
+            <div class="math-box" style="text-align:left; font-size:13px; margin:8px 0;">
+              <div>🏆 <strong>Predikat:</strong> ${rank}</div>
+              <div>✔ <strong>Nilai Akhir Ujian:</strong> ${finalScore} / 100 (${correct} Benar, ${wrong} Salah)</div>
+              <div style="margin-top:4px; color:#6b4c9a;"><em>"HAH?! Udah selesai?! Capek banget, tapi kita berhasil juga. Oke, aku akui kamu lumayan jago hari ini wkwk." — Ame-chan</em></div>
+            </div>
+            <div style="display:flex; gap:8px; justify-content:center; margin-top:12px; flex-wrap:wrap;">
+              <button id="btn-view-reflection" class="pixel-btn">📋 LIHAT HASIL &amp; REFLEKSI</button>
+              <button id="btn-return-room-end" class="pixel-btn primary">🚪 KEMBALI KE KAMAR</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('btn-view-reflection').onclick = () => {
+        audio.sfxClick();
+        gameState.reflection.submitted = false;
+        renderWorkspace();
+      };
+      document.getElementById('btn-return-room-end').onclick = () => {
+        returnToBedroom();
+      };
+      return;
+    }
+
+    setMood('relieved');
+    setWebcamDialogue('"Hufft... nilai ujianmu udah keluar! Isi dulu refleksi singkat di bawah sebelum kita tutup live stream hari ini ya~"');
+
+    container.innerHTML = `
+      <div>
+        <div class="app-header">
+          <h2>🌙 ENDING — HASIL &amp; REFLEKSI PEMBELAJARAN</h2>
+          <span class="badge success">NILAI: ${finalScore} / 100</span>
+        </div>
+        <div class="content-body">
+          <div class="math-box" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:0;">
+            <span>✔ Benar: <strong>${correct}</strong> | ✖ Salah: <strong>${wrong}</strong></span>
+            <span style="color:#ff4da6;">Rank: <strong>${rank}</strong></span>
+          </div>
+
+          <div class="reflection-group">
+            <label>1. Apa hal baru yang kamu pelajari hari ini?</label>
+            <input id="ref-q1" class="reflection-input" type="text" placeholder="Tulis jawabanmu di sini..." value="${gameState.reflection.q1}" />
+          </div>
+          <div class="reflection-group">
+            <label>2. Materi mana yang paling mudah kamu pahami?</label>
+            <input id="ref-q2" class="reflection-input" type="text" placeholder="Contoh: Notasi fungsi komposisi / langkah invers..." value="${gameState.reflection.q2}" />
+          </div>
+          <div class="reflection-group">
+            <label>3. Bagian mana yang masih terasa sulit?</label>
+            <input id="ref-q3" class="reflection-input" type="text" placeholder="Tulis bagian yang menurutmu perlu dilatih lagi..." value="${gameState.reflection.q3}" />
+          </div>
+          <div class="reflection-group">
+            <label>4. Bagaimana perasaanmu setelah menyelesaikan tantangan ini?</label>
+            <input id="ref-q4" class="reflection-input" type="text" placeholder="Ceritain perasaanmu setelah belajar bareng Ame-chan..." value="${gameState.reflection.q4}" />
+          </div>
+          <div id="ref-warning" style="color:#ff3b6b; font-size:11.5px; font-weight:700; min-height:16px;"></div>
+        </div>
+      </div>
+      <div class="app-footer">
+        <span style="font-size:11px; color:#6b4c9a; font-weight:700;">Isi ke-4 kolom refleksi untuk mengakhiri stream!</span>
+        <button id="btn-submit-reflection" class="pixel-btn primary">KIRIM REFLEKSI &amp; AKHIRI STREAM ♡</button>
+      </div>
+    `;
+
+    document.getElementById('btn-submit-reflection').onclick = () => {
+      const q1 = document.getElementById('ref-q1').value.trim();
+      const q2 = document.getElementById('ref-q2').value.trim();
+      const q3 = document.getElementById('ref-q3').value.trim();
+      const q4 = document.getElementById('ref-q4').value.trim();
+
+      gameState.reflection.q1 = q1;
+      gameState.reflection.q2 = q2;
+      gameState.reflection.q3 = q3;
+      gameState.reflection.q4 = q4;
+
+      if (!q1 || !q2 || !q3 || !q4) {
+        audio.sfxWrong();
+        setMood('annoyed');
+        document.getElementById('ref-warning').textContent = '⚠ Plis isi semua 4 pertanyaan refleksi dulu sebelum stream ditutup ya!';
+        return;
+      }
+
+      audio.sfxUnlock();
+      gameState.reflection.submitted = true;
+      renderWorkspace();
+    };
+  }
+}
+
+// ----------------------------------------------------------------------------
+// 10. KEYBOARD, TOUCH, AND MOUSE EVENT LISTENERS
+// ----------------------------------------------------------------------------
+window.addEventListener('keydown', (e) => {
+  // Do not hijack keys while typing in reflection inputs
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+    return;
+  }
+
+  if (gameState.scene === 'room') {
+    if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
+      keys.left = true;
+    }
+    if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') {
+      keys.right = true;
+    }
+    if (e.key === 'e' || e.key === 'E' || e.key === 'Enter' || e.key === ' ') {
+      const obj = getNearbyObject();
+      if (obj) {
+        obj.action();
+      } else {
+        openComputerOS();
+      }
+    }
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') keys.left = false;
+  if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') keys.right = false;
+});
+
+// Touch / On-screen D-pad controls
+const btnLeft = document.getElementById('btn-left');
+const btnRight = document.getElementById('btn-right');
+const btnInteract = document.getElementById('btn-interact');
+
+['mousedown', 'touchstart'].forEach((ev) => {
+  btnLeft.addEventListener(ev, (e) => { e.preventDefault(); keys.left = true; });
+  btnRight.addEventListener(ev, (e) => { e.preventDefault(); keys.right = true; });
+});
+['mouseup', 'mouseleave', 'touchend'].forEach((ev) => {
+  btnLeft.addEventListener(ev, () => { keys.left = false; });
+  btnRight.addEventListener(ev, () => { keys.right = false; });
+});
+btnInteract.addEventListener('click', () => {
+  const obj = getNearbyObject();
+  if (obj) obj.action();
+  else openComputerOS();
+});
+
+// Click directly on objects inside the bedroom canvas
+roomCanvas.addEventListener('click', (e) => {
+  audio.init();
+  const rect = roomCanvas.getBoundingClientRect();
+  const clickX = ((e.clientX - rect.left) / rect.width) * 640;
+
+  for (const obj of roomObjects) {
+    if (clickX >= obj.x - 10 && clickX <= obj.x + obj.w + 10) {
+      ame.x = Math.max(60, Math.min(580, obj.x + obj.w / 2));
+      obj.action();
+      return;
+    }
+  }
+  // Otherwise walk Ame-chan to clicked X position
+  ame.dir = clickX < ame.x ? -1 : 1;
+  ame.x = Math.max(50, Math.min(590, clickX));
+});
+
+document.getElementById('btn-open-pc-quick').onclick = () => openComputerOS();
+document.getElementById('btn-back-room').onclick = () => returnToBedroom();
+
+document.getElementById('btn-audio-toggle').onclick = () => {
+  const muted = audio.toggleMute();
+  document.getElementById('btn-audio-toggle').textContent = muted ? '🔇 AUDIO: OFF' : '🔊 AUDIO: ON';
+};
+
+// ----------------------------------------------------------------------------
+// 11. MAIN ANIMATION LOOP (60 FPS Smooth Pixel Art Update)
+// ----------------------------------------------------------------------------
+let globalTick = 0;
+
+function gameLoop() {
+  globalTick++;
+  ame.idleTimer++;
+
+  if (gameState.scene === 'room') {
+    const speed = 2.6;
+    ame.moving = false;
+    if (keys.left) {
+      ame.x = Math.max(46, ame.x - speed);
+      ame.dir = -1;
+      ame.moving = true;
+    }
+    if (keys.right) {
+      ame.x = Math.min(594, ame.x + speed);
+      ame.dir = 1;
+      ame.moving = true;
+    }
+    if (ame.moving) {
+      ame.walkTimer++;
+    } else {
+      ame.walkTimer = 0;
+    }
+
+    drawBedroom();
+    drawAmePortrait(roomPortraitCtx, 48, 48, gameState.mood, globalTick);
+  } else {
+    drawAmePortrait(webcamCtx, 84, 68, gameState.mood, globalTick);
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+window.onload = function () {
+  renderMainMenu();
+  renderWorkspace();
+  gameLoop();
+};
+</script>
+</body>
+</html>
